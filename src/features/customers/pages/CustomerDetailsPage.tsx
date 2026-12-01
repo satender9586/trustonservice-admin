@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 import { Avatar, Button, Icon, MetricCard, Panel, StatusBadge } from "../../../shared/components/ui";
-import { formatCurrency, getCustomerById, type CustomerBooking } from "../../../services/customerService";
+import { getCustomerById, type CustomerBooking } from "../../../services/customerService";
+import { formatCurrency } from "../../../shared/utils/formatters";
+import { useServiceOperations } from "../../../contexts/ServiceOperationsContext";
 
-type CustomerTab = "Overview" | "Bookings" | "Service history";
+type CustomerTab = "Overview" | "Bookings" | "Service history" | "Complaints";
 
 function BookingTable({ bookings }: { bookings: CustomerBooking[] }) {
   if (!bookings.length) return <div className="px-5 py-12 text-center"><span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-page text-muted"><Icon name="calendar" size={20}/></span><p className="text-sm font-semibold text-ink">No upcoming bookings</p><p className="mt-1 text-xs text-muted">New appointments for this customer will appear here.</p></div>;
@@ -17,10 +19,12 @@ function HistoryList({ visits }: { visits: { id: string; service: string; comple
 
 export default function CustomerDetailsPage() {
   const { customerId } = useParams();
+  const { complaints } = useServiceOperations();
   const customer = getCustomerById(customerId);
   const [activeTab, setActiveTab] = useState<CustomerTab>("Overview");
   if (!customer) return <Navigate to="/customers" replace/>;
-  const tabs: CustomerTab[] = ["Overview", "Bookings", "Service history"];
+  const customerComplaints = complaints.filter((complaint) => complaint.customerId === customer.id);
+  const tabs: CustomerTab[] = ["Overview", "Bookings", "Service history", "Complaints"];
   const initials = customer.name.split(" ").map((part) => part[0]).slice(0, 2).join("");
 
   return <>
@@ -41,13 +45,14 @@ export default function CustomerDetailsPage() {
     </div>
 
     <Panel className="overflow-hidden">
-      <div className="flex gap-6 border-b border-border px-5 sm:px-6">{tabs.map((tab) => <button key={tab} onClick={() => setActiveTab(tab)} className={`relative py-4 text-xs font-semibold transition ${activeTab === tab ? "text-brand after:absolute after:inset-x-0 after:bottom-[-1px] after:h-0.5 after:bg-brand" : "text-muted hover:text-ink"}`}>{tab}{tab === "Bookings" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customer.upcomingBookings.length}</span>}{tab === "Service history" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customer.serviceHistory.length}</span>}</button>)}</div>
+      <div className="flex gap-6 overflow-x-auto border-b border-border px-5 sm:px-6">{tabs.map((tab) => <button key={tab} onClick={() => setActiveTab(tab)} className={`relative shrink-0 py-4 text-xs font-semibold transition ${activeTab === tab ? "text-brand after:absolute after:inset-x-0 after:bottom-[-1px] after:h-0.5 after:bg-brand" : "text-muted hover:text-ink"}`}>{tab}{tab === "Bookings" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customer.upcomingBookings.length}</span>}{tab === "Service history" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customer.serviceHistory.length}</span>}{tab === "Complaints" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customerComplaints.length}</span>}</button>)}</div>
       {activeTab === "Overview" && <div className="grid gap-0 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <div className="border-b border-border p-5 sm:p-6 xl:border-b-0 xl:border-r"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold text-ink">Upcoming bookings</h2><p className="mt-1 text-xs text-muted">Scheduled services for this customer</p></div><button onClick={() => setActiveTab("Bookings")} className="text-xs font-semibold text-brand hover:underline">View all</button></div><BookingTable bookings={customer.upcomingBookings}/></div>
         <div className="p-5 sm:p-6"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold text-ink">Recent service history</h2><p className="mt-1 text-xs text-muted">Latest completed visits</p></div><button onClick={() => setActiveTab("Service history")} className="text-xs font-semibold text-brand hover:underline">View all</button></div><HistoryList visits={customer.serviceHistory.slice(0, 2)}/></div>
       </div>}
       {activeTab === "Bookings" && <><div className="p-5 sm:px-6"><h2 className="text-sm font-bold text-ink">Bookings</h2><p className="mt-1 text-xs text-muted">Scheduled and pending appointments, assigned teams, and service locations.</p></div><BookingTable bookings={customer.upcomingBookings}/></>}
       {activeTab === "Service history" && <><div className="p-5 sm:px-6"><h2 className="text-sm font-bold text-ink">Completed service history</h2><p className="mt-1 text-xs text-muted">Completed jobs, assigned staff, charges, ratings, and service notes.</p></div><HistoryList visits={customer.serviceHistory}/></>}
+      {activeTab === "Complaints" && <><div className="p-5 sm:px-6"><h2 className="text-sm font-bold text-ink">Complaint history</h2><p className="mt-1 text-xs text-muted">Customer issues remain connected to their related booking and service.</p></div>{customerComplaints.length ? <div className="divide-y divide-[#edf0ed]">{customerComplaints.map((complaint) => <Link key={complaint.id} to={`/complaints/${complaint.id}`} className="flex flex-wrap items-center justify-between gap-3 p-5 transition hover:bg-[#fafbf9] sm:px-6"><span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-ink">{complaint.title}</span><span className="mt-1 block text-[10px] text-muted">{complaint.id} · {complaint.category} · {complaint.serviceName}{complaint.bookingId ? ` · ${complaint.bookingId}` : ""}</span></span><span className="flex items-center gap-3"><StatusBadge value={complaint.status}/><Icon name="chevron" size={15} className="text-muted"/></span></Link>)}</div> : <div className="px-5 py-14 text-center"><span className="mx-auto mb-3 grid h-11 w-11 place-items-center rounded-xl bg-page text-muted"><Icon name="message" size={20}/></span><p className="text-sm font-semibold text-ink">No complaints recorded</p><p className="mt-1 text-xs text-muted">Any future service issue will be added to this customer history.</p></div>}</>}
     </Panel>
 
     {activeTab === "Overview" && <div className="mt-5 grid gap-5 lg:grid-cols-2">

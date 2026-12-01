@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 export type IconName = "grid" | "users" | "leads" | "wrench" | "calendar" | "briefcase" | "star" | "wallet" | "chart" | "settings" | "message" | "search" | "bell" | "plus" | "chevron" | "arrow" | "more" | "clock" | "menu" | "filter" | "download" | "sparkle" | "check" | "close";
 
@@ -42,12 +42,31 @@ export function Panel({ children, className = "" }: { children: ReactNode; class
   return <section className={`rounded-xl border border-border bg-white shadow-[0_1px_2px_rgba(16,24,40,0.03)] ${className}`}>{children}</section>;
 }
 
+export function Dialog({ open, title, description, onClose, children, className = "" }: { open: boolean; title: string; description?: string; onClose: () => void; children: ReactNode; className?: string }) {
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose, open]);
+
+  if (!open) return null;
+  return <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-[2px]" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section role="dialog" aria-modal="true" aria-labelledby="shared-dialog-title" aria-describedby={description ? "shared-dialog-description" : undefined} className={`max-h-[min(90vh,850px)] w-full overflow-y-auto rounded-2xl border border-border bg-white p-5 shadow-2xl sm:p-6 ${className}`}>
+      <div className="mb-5 flex items-start justify-between gap-4"><div><h2 id="shared-dialog-title" className="font-heading text-lg font-bold text-ink">{title}</h2>{description && <p id="shared-dialog-description" className="mt-1 text-sm text-muted">{description}</p>}</div><button className="rounded-lg p-1.5 text-muted transition hover:bg-page hover:text-ink" aria-label="Close dialog" onClick={onClose}><Icon name="close" size={19}/></button></div>
+      {children}
+    </section>
+  </div>;
+}
+
 export function PageHeader({ title, description, action, onAction }: { title: string; description: string; action?: string; onAction?: () => void }) {
   return <div className="mb-7 flex flex-wrap items-end justify-between gap-4"><div><h1 className="font-heading text-2xl font-bold tracking-[-0.04em] text-ink">{title}</h1><p className="mt-1.5 text-sm text-muted">{description}</p></div>{action && <Button onClick={onAction}><Icon name="plus" size={17} />{action}</Button>}</div>;
 }
 
 const statusStyles: Record<string, string> = {
-  active: "bg-[#eaf5ee] text-[#24764c]", new: "bg-[#edf5ff] text-[#3975bd]", pending: "bg-[#fff5e7] text-[#ab6a12]", confirmed: "bg-[#eaf5ee] text-[#24764c]", "in progress": "bg-[#edf5ff] text-[#3975bd]", scheduled: "bg-[#f0edff] text-[#6b56b4]", unassigned: "bg-[#fff0ee] text-[#bf564b]", urgent: "bg-[#fff0ee] text-[#bf564b]", "in review": "bg-[#fff5e7] text-[#ab6a12]", open: "bg-[#edf5ff] text-[#3975bd]", resolved: "bg-[#eaf5ee] text-[#24764c]", paid: "bg-[#eaf5ee] text-[#24764c]", overdue: "bg-[#fff0ee] text-[#bf564b]", draft: "bg-[#f1f3f2] text-[#66746d]", "needs reply": "bg-[#fff5e7] text-[#ab6a12]", "on leave": "bg-[#f1f3f2] text-[#66746d]", "on a job": "bg-[#edf5ff] text-[#3975bd]", quotation: "bg-[#f0edff] text-[#6b56b4]", qualified: "bg-[#eaf5ee] text-[#24764c]", "follow-up": "bg-[#fff5e7] text-[#ab6a12]", "awaiting response": "bg-[#fff5e7] text-[#ab6a12]", replied: "bg-[#eaf5ee] text-[#24764c]", csv: "bg-[#eaf5ee] text-[#24764c]", pdf: "bg-[#fff0ee] text-[#bf564b]",
+  active: "bg-[#eaf5ee] text-[#24764c]", new: "bg-[#edf5ff] text-[#3975bd]", pending: "bg-[#fff5e7] text-[#ab6a12]", requested: "bg-[#edf5ff] text-[#3975bd]", confirmed: "bg-[#eaf5ee] text-[#24764c]", assigned: "bg-[#f0edff] text-[#6b56b4]", completed: "bg-[#eaf5ee] text-[#24764c]", "in progress": "bg-[#edf5ff] text-[#3975bd]", scheduled: "bg-[#f0edff] text-[#6b56b4]", rescheduled: "bg-[#fff5e7] text-[#ab6a12]", unassigned: "bg-[#fff0ee] text-[#bf564b]", urgent: "bg-[#fff0ee] text-[#bf564b]", high: "bg-[#fff5e7] text-[#ab6a12]", normal: "bg-[#f1f3f2] text-[#66746d]", "in review": "bg-[#fff5e7] text-[#ab6a12]", open: "bg-[#edf5ff] text-[#3975bd]", resolved: "bg-[#eaf5ee] text-[#24764c]", paid: "bg-[#eaf5ee] text-[#24764c]", unpaid: "bg-[#fff0ee] text-[#bf564b]", "partially paid": "bg-[#fff5e7] text-[#ab6a12]", refunded: "bg-[#f1f3f2] text-[#66746d]", overdue: "bg-[#fff0ee] text-[#bf564b]", draft: "bg-[#f1f3f2] text-[#66746d]", "needs reply": "bg-[#fff5e7] text-[#ab6a12]", "on leave": "bg-[#fff5e7] text-[#ab6a12]", "on a job": "bg-[#edf5ff] text-[#3975bd]", quotation: "bg-[#f0edff] text-[#6b56b4]", qualified: "bg-[#eaf5ee] text-[#24764c]", "follow-up": "bg-[#fff5e7] text-[#ab6a12]", "awaiting response": "bg-[#fff5e7] text-[#ab6a12]", replied: "bg-[#eaf5ee] text-[#24764c]", csv: "bg-[#eaf5ee] text-[#24764c]", pdf: "bg-[#fff0ee] text-[#bf564b]", verified: "bg-[#eaf5ee] text-[#24764c]", "expiring soon": "bg-[#fff5e7] text-[#ab6a12]", expired: "bg-[#fff0ee] text-[#bf564b]", present: "bg-[#eaf5ee] text-[#24764c]", late: "bg-[#fff5e7] text-[#ab6a12]", leave: "bg-[#f1f3f2] text-[#66746d]", cancelled: "bg-[#fff0ee] text-[#bf564b]",
 };
 
 export function StatusBadge({ value }: { value: string }) {

@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 
 export type PageKey =
-  | "dashboard" | "customers" | "crm" | "services" | "bookings" | "jobs"
+  | "dashboard" | "customers" | "services" | "bookings"
   | "employees" | "complaints" | "reviews" | "finance" | "reports" | "settings";
 
 type AppContextValue = {

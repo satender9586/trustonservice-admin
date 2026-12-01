@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from "react";
 import type { AdminModule } from "../../../services/adminData";
-import { Button, DataTable, Icon, MetricCard, PageHeader, Panel } from "../../../shared/components/ui";
+import { Button, DataTable, Dialog, Icon, MetricCard, PageHeader, Panel } from "../../../shared/components/ui";
 
 export default function ManagementPage({ module }: { module: AdminModule }) {
   const [rows, setRows] = useState(module.rows);
@@ -36,6 +36,8 @@ export default function ManagementPage({ module }: { module: AdminModule }) {
       <div className="flex items-center justify-between border-t border-border px-5 py-3.5 sm:px-6"><span className="text-xs text-muted">Page 1 of 1 · {visibleRows.length} results</span><div className="flex gap-2"><Button variant="secondary" className="!h-8 !px-3 text-xs" onClick={() => setQuery("")}>Previous</Button><Button variant="secondary" className="!h-8 !px-3 text-xs" onClick={() => setQuery("")}>Next</Button></div></div>
     </Panel>
 
-    {showAddForm && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/35 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowAddForm(false); }}><section role="dialog" aria-modal="true" aria-labelledby="add-record-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"><div className="mb-5 flex items-start justify-between"><div><h2 id="add-record-title" className="font-heading text-lg font-bold text-ink">{module.action}</h2><p className="mt-1 text-sm text-muted">Add a record to your {module.label.toLowerCase()}.</p></div><button className="rounded-lg p-1 text-muted hover:bg-page" aria-label="Close" onClick={() => setShowAddForm(false)}><Icon name="close" size={19}/></button></div><form onSubmit={onAdd}><label htmlFor="new-record-name" className="mb-2 block text-sm font-semibold text-ink">{module.columns[0]}</label><input autoFocus id="new-record-name" name="name" required placeholder={`Enter ${module.columns[0].toLowerCase()}`} className="h-11 w-full rounded-lg border border-border px-3 text-sm outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10"/><div className="mt-6 flex justify-end gap-2"><Button variant="secondary" onClick={() => setShowAddForm(false)}>Cancel</Button><Button type="submit"><Icon name="plus" size={16}/>Add record</Button></div></form></section></div>}
+    <Dialog open={showAddForm} title={module.action} description={`Add a record to your ${module.label.toLowerCase()}.`} onClose={() => setShowAddForm(false)} className="max-w-md">
+      <form onSubmit={onAdd}><label htmlFor="new-record-name" className="mb-2 block text-sm font-semibold text-ink">{module.columns[0]}</label><input autoFocus id="new-record-name" name="name" required placeholder={`Enter ${module.columns[0].toLowerCase()}`} className="h-11 w-full rounded-lg border border-border px-3 text-sm outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10"/><div className="mt-6 flex justify-end gap-2"><Button variant="secondary" onClick={() => setShowAddForm(false)}>Cancel</Button><Button type="submit"><Icon name="plus" size={16}/>Add record</Button></div></form>
+    </Dialog>
   </>;
 }

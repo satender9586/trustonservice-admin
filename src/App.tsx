@@ -3,26 +3,30 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AppLayout } from "./Layout/AppLayout";
 import { AppProvider, type PageKey } from "./contexts/AppContext";
 import BookingsPage from "./features/bookings/pages/BookingsPage";
+import BookingDetailsPage from "./features/bookings/pages/BookingDetailsPage";
+import { BookingProvider } from "./features/bookings/context/BookingContext";
 import ComplaintsPage from "./features/complaints/pages/ComplaintsPage";
+import ComplaintDetailsPage from "./features/complaints/pages/ComplaintDetailsPage";
+import { ServiceOperationsProvider } from "./contexts/ServiceOperationsContext";
 import CustomersPage from "./features/customers/pages/CustomersPage";
 import CustomerDetailsPage from "./features/customers/pages/CustomerDetailsPage";
-import CrmPage from "./features/crm/pages/CrmPage";
 import DashboardPage from "./features/dashboard/pages/DashboardPage";
 import EmployeesPage from "./features/employees/pages/EmployeesPage";
+import EmployeeDetailsPage from "./features/employees/pages/EmployeeDetailsPage";
+import { EmployeeProvider } from "./features/employees/context/EmployeeContext";
 import FinancePage from "./features/finance/pages/FinancePage";
-import JobsPage from "./features/jobs/pages/JobsPage";
 import ReportsPage from "./features/reports/pages/ReportsPage";
 import ReviewsPage from "./features/reviews/pages/ReviewsPage";
 import ServicesPage from "./features/services/pages/ServicesPage";
+import ServiceDetailsPage from "./features/services/pages/ServiceDetailsPage";
+import { ServiceCatalogProvider } from "./features/services/context/ServiceCatalogContext";
 import SettingsPage from "./features/settings/pages/SettingsPage";
 
 const pages: { key: PageKey; Component: ComponentType }[] = [
   { key: "dashboard", Component: DashboardPage },
   { key: "customers", Component: CustomersPage },
-  { key: "crm", Component: CrmPage },
   { key: "services", Component: ServicesPage },
   { key: "bookings", Component: BookingsPage },
-  { key: "jobs", Component: JobsPage },
   { key: "employees", Component: EmployeesPage },
   { key: "complaints", Component: ComplaintsPage },
   { key: "reviews", Component: ReviewsPage },
@@ -35,22 +39,26 @@ function App() {
   return (
     <BrowserRouter>
       <AppProvider>
-        <Routes>
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
-    <Route path="/customers/:customerId" element={<AppLayout><CustomerDetailsPage /></AppLayout>} />
-          {pages.map(({ key, Component }) => (
-            <Route
-              key={key}
-              path={`/${key}`}
-              element={
-                <AppLayout>
-                  <Component />
-                </AppLayout>
-              }
-            />
-          ))}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
-        </Routes>
+        <ServiceCatalogProvider>
+          <EmployeeProvider>
+            <BookingProvider>
+              <ServiceOperationsProvider>
+                <Routes>
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                  <Route path="/customers/:customerId" element={<AppLayout><CustomerDetailsPage /></AppLayout>} />
+                  <Route path="/services/:serviceId" element={<AppLayout><ServiceDetailsPage /></AppLayout>} />
+                  <Route path="/employees/:employeeId" element={<AppLayout><EmployeeDetailsPage /></AppLayout>} />
+                  <Route path="/bookings/:bookingId" element={<AppLayout><BookingDetailsPage /></AppLayout>} />
+                  <Route path="/complaints/:complaintId" element={<AppLayout><ComplaintDetailsPage /></AppLayout>} />
+                  {pages.map(({ key, Component }) => (
+                    <Route key={key} path={`/${key}`} element={<AppLayout><Component /></AppLayout>} />
+                  ))}
+                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
+                </Routes>
+              </ServiceOperationsProvider>
+            </BookingProvider>
+          </EmployeeProvider>
+        </ServiceCatalogProvider>
       </AppProvider>
     </BrowserRouter>
   );

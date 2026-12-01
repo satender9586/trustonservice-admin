@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Avatar, Button, Icon, MetricCard, PageHeader, Panel, StatusBadge } from "../../../shared/components/ui";
-import { customers, formatCurrency } from "../../../services/customerService";
+import { customers } from "../../../services/customerService";
+import { formatCurrency } from "../../../shared/utils/formatters";
 
 const initials = (name: string) => name.split(" ").map((part) => part[0]).slice(0, 2).join("");
 
 export default function CustomersPage() {
+  const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All customers");
   const visibleCustomers = useMemo(() => customers.filter((customer) => {
@@ -44,8 +46,8 @@ export default function CustomersPage() {
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1050px] border-collapse text-left">
           <thead><tr className="border-y border-border bg-[#fafbf9]">{["Customer", "Contact", "Location", "Bookings", "Lifetime value", "Last service", "Status"].map((heading) => <th key={heading} className="px-5 py-3 text-[10px] font-semibold uppercase tracking-[0.07em] text-muted">{heading}</th>)}</tr></thead>
-          <tbody>{visibleCustomers.length ? visibleCustomers.map((customer, index) => <tr key={customer.id} className="border-b border-[#edf0ed] last:border-0 hover:bg-[#fbfcfb]">
-            <td className="px-5 py-4"><Link className="group flex w-fit items-center gap-3" to={`/customers/${customer.id}`}><Avatar initials={initials(customer.name)} tone={(["green", "blue", "amber", "rose", "green"] as const)[index % 5]}/><span><span className="block text-sm font-semibold text-ink group-hover:text-brand">{customer.name}</span><span className="mt-0.5 block text-[10px] text-muted">{customer.id} · {customer.segment}</span></span></Link></td>
+          <tbody>{visibleCustomers.length ? visibleCustomers.map((customer, index) => <tr key={customer.id} role="link" tabIndex={0} aria-label={`View complete profile and service history for ${customer.name}`} onClick={() => navigate(`/customers/${customer.id}`)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); navigate(`/customers/${customer.id}`); } }} className="cursor-pointer border-b border-[#edf0ed] last:border-0 hover:bg-[#f6faf7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand">
+            <td className="px-5 py-4"><span className="flex w-fit items-center gap-3"><Avatar initials={initials(customer.name)} tone={(["green", "blue", "amber", "rose", "green"] as const)[index % 5]}/><span><span className="block text-sm font-semibold text-ink">{customer.name}</span><span className="mt-0.5 block text-[10px] text-muted">{customer.id} · {customer.segment}</span></span></span></td>
             <td className="px-5 py-4"><span className="block text-xs text-ink">{customer.phone}</span><span className="mt-1 block text-[10px] text-muted">{customer.email}</span></td>
             <td className="px-5 py-4"><span className="block text-xs text-ink">{customer.area}</span><span className="mt-1 block text-[10px] text-muted">{customer.city} · {customer.postalCode}</span></td>
             <td className="px-5 py-4"><span className="text-xs font-semibold text-ink">{customer.completedBookings}</span><span className="ml-1 text-[10px] text-muted">completed</span></td>

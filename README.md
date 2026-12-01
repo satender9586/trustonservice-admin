@@ -1,19 +1,17 @@
 # TrustOnServices Admin
 
-TrustOnServices is a centralized home services management platform for administrators, managers, and employees. It brings customer enquiries, service bookings, job assignments, staff activity, and service operations into one workspace.
+TrustOnServices is a centralized home services management platform for administrators, managers, and employees. It brings customer enquiries, service bookings, complaint investigation, staff activity, and service operations into one workspace.
 
 ## Admin workspace
 
-The dashboard and navigation cover the planned operational areas:
+The dashboard and navigation cover the operational areas. Bookings and Complaints are separate pages grouped under **Workspace**.
 
 | Page | What it manages |
 | --- | --- |
 | Dashboard | Business performance, revenue, leads, bookings, jobs, and complaints |
 | Customer Management | Customer profiles, contact details, and service history |
-| CRM Management | Leads, follow-ups, deals, quotations, and conversions |
 | Service Management | Service categories, offerings, prices, and packages |
 | Booking Management | Customer requests, appointments, schedules, and cancellations |
-| Job Management | Work orders, employee assignments, and job progress |
 | Employee Management | Employees, managers, teams, availability, and performance |
 | Complaint Management | Customer complaints, investigations, escalations, and resolutions |
 | Review & Feedback | Ratings, reviews, and customer satisfaction |
@@ -34,6 +32,14 @@ The interface uses Tailwind CSS with shared color, font, and type-size tokens in
 React Router handles navigation. Each sidebar item opens its matching route (for example, `/bookings` or `/finance`), `/` redirects to `/dashboard`, and browser back/forward navigation is supported.
 
 Customer profiles are available at `/customers/:customerId` from the customer directory. Each profile includes contact and address details, account metrics, upcoming bookings, and completed service history. Customer records in `src/services/customerService.ts` are sample data for the interface.
+
+The service catalog uses one shared dialog component for create flows. Add a service with a new or existing category, type, price, duration, tax rate, description, coverage, inclusions, and customer preparation notes. Service profiles are available at `/services/:serviceId`; catalog edits are kept in browser storage for this prototype.
+
+Employee profiles are available at `/employees/:employeeId` from the employee directory. Profiles include employment and contact records, team assignments, emergency contacts, skills, credentials, attendance, schedule, performance, and completed work history. New employee entries are stored in this browser for the prototype.
+
+Booking records open at `/bookings/:bookingId`. The booking queue supports status and payment filters; each detail view includes customer and service links, scheduling and access notes, pricing, an activity trail, employee assignment, payment state, and operational priority. Status changes follow a booking lifecycle, and booking changes are kept in browser storage for the prototype.
+
+Complaints have their own queue and case page at `/complaints/:complaintId`. A case can be linked to its booking, customer, and service, assigned to an employee, escalated, resolved with a recorded outcome, and closed. Booking details link to related complaints, and customer profiles retain their complaint history. Complaint and operations records are saved in browser storage for this prototype. A separate Jobs page is not included yet.
 
 ## Development
 
