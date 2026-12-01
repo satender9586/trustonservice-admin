@@ -1,16 +1,5 @@
 import { useState, type FormEvent } from "react";
-import "./LoginPage.css";
-
-function BrandMark() {
-  return (
-    <span className="brand-mark" aria-hidden="true">
-      <svg viewBox="0 0 32 32" fill="none">
-        <path d="M5 15.2 16 6l11 9.2v11a1.8 1.8 0 0 1-1.8 1.8H6.8A1.8 1.8 0 0 1 5 26.2v-11Z" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" />
-        <path d="M12 27v-8h8v8M11 14h.01M21 14h.01" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </span>
-  );
-}
+import { BrandMark } from "../components/BrandMark";
 
 function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -22,86 +11,74 @@ function LoginPage() {
   };
 
   return (
-    <main className="login-page">
-      <section className="login-card" aria-label="Admin sign in">
-        <aside className="login-aside">
-          <div className="aside-decoration aside-decoration-one" />
-          <div className="aside-decoration aside-decoration-two" />
-          <a className="brand" href="#home" aria-label="Haven home">
+    <main className="flex min-h-screen flex-col items-center justify-center bg-page px-5 py-7 text-ink sm:px-6 sm:py-12">
+      <section aria-label="Admin sign in" className="grid min-h-[630px] w-full max-w-[1040px] overflow-hidden rounded-2xl border border-border/80 bg-surface shadow-[0_22px_70px_rgba(31,57,45,0.09),0_3px_12px_rgba(31,57,45,0.03)] md:grid-cols-[0.91fr_1.09fr]">
+        <aside className="relative hidden min-h-[630px] flex-col overflow-hidden bg-brand px-10 py-9 text-white md:flex">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-40 top-[28%] h-[470px] w-[470px] rounded-full border border-white/10 after:absolute after:-right-6 after:top-10 after:h-[390px] after:w-[390px] after:rounded-full after:border after:border-white/10" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-6 right-[21%] h-24 w-24 rounded-full bg-white/10" />
+
+          <a className="relative z-10 inline-flex w-fit items-center gap-2.5 font-heading text-[1.375rem] font-extrabold tracking-[-0.07em] text-white no-underline" href="#home" aria-label="Haven home">
             <BrandMark />
-            <span>haven<span className="brand-period">.</span></span>
+            <span>haven<span className="text-[#b4d995]">.</span></span>
           </a>
 
-          <div className="aside-copy">
-            <span className="eyebrow"><span className="eyebrow-dot" /> HOME SERVICES, MADE SIMPLE</span>
-            <h1>Good work<br />starts <em>at home.</em></h1>
-            <p>Manage your services, support your team, and keep every home running smoothly.</p>
+          <div className="relative z-10 my-auto py-16">
+            <span className="flex items-center gap-2 text-xs font-bold tracking-[0.13em] text-white/70"><span className="h-[7px] w-[7px] rounded-full bg-[#c3e69c]" /> HOME SERVICES, MADE SIMPLE</span>
+            <h1 className="mb-4 mt-6 font-heading text-[clamp(2.5rem,4.2vw,3.45rem)] font-bold leading-[1.08] tracking-[-0.065em]">Good work<br />starts <em className="text-[#c3e69c] not-italic">at home.</em></h1>
+            <p className="max-w-[330px] text-base leading-[1.75] text-white/75">Manage your services, support your team, and keep every home running smoothly.</p>
           </div>
 
-          <div className="service-note">
-            <span className="service-note-icon" aria-hidden="true">✳</span>
-            <div>
-              <strong>Everything in its place</strong>
-              <span>Your home services, all in one view.</span>
-            </div>
+          <div className="relative z-10 flex items-center gap-3 rounded-xl border border-white/15 bg-white/[0.08] p-4 backdrop-blur-sm">
+            <span aria-hidden="true" className="grid h-[38px] w-[38px] shrink-0 place-items-center rounded-[10px] bg-[#c3e69c] text-xl text-[#15583f]">✳</span>
+            <div className="grid gap-1"><strong className="text-sm font-semibold">Everything in its place</strong><span className="text-xs text-white/70">Your home services, all in one view.</span></div>
           </div>
-          <span className="aside-caption">A little more care in every corner.</span>
+          <span className="relative z-10 mt-6 text-xs text-white/55">A little more care in every corner.</span>
         </aside>
 
-        <div className="login-content">
-          <div className="mobile-brand brand">
-            <BrandMark /><span>haven<span className="brand-period">.</span></span>
+        <div className="flex flex-col justify-center px-6 py-8 sm:px-10 md:px-[clamp(40px,7vw,88px)] md:py-[68px]">
+          <div className="mb-8 inline-flex w-fit items-center gap-2.5 font-heading text-[1.375rem] font-extrabold tracking-[-0.07em] text-brand md:hidden">
+            <BrandMark /><span>haven<span className="text-[#b4d995]">.</span></span>
           </div>
-          <div className="login-heading">
-            <span className="login-kicker">ADMIN PORTAL</span>
-            <h2>Welcome back</h2>
-            <p>Sign in to manage your home service operations.</p>
+          <div className="mb-8">
+            <span className="mb-3 block text-xs font-bold tracking-[0.13em] text-brand">ADMIN PORTAL</span>
+            <h2 className="mb-2 font-heading text-[1.75rem] font-bold tracking-[-0.055em] sm:text-2xl">Welcome back</h2>
+            <p className="text-sm leading-relaxed text-muted">Sign in to manage your home service operations.</p>
           </div>
 
-          <form className="login-form" onSubmit={handleSubmit}>
-            <label className="field-label" htmlFor="email">Work email</label>
-            <div className="input-wrap">
-              <svg className="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <rect x="2.5" y="4" width="15" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                <path d="m3.5 5 6.5 5 6.5-5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-              </svg>
-              <input id="email" name="email" type="email" placeholder="you@company.com" autoComplete="username" required />
+          <form className="flex flex-col" onSubmit={handleSubmit}>
+            <label className="mb-2 block text-sm font-semibold text-[#30443b]" htmlFor="email">Work email</label>
+            <div className="relative mb-[22px] flex items-center">
+              <svg className="pointer-events-none absolute left-[15px] z-[1] h-[19px] w-[19px] text-[#97a49c]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="m3.5 5 6.5 5 6.5-5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
+              <input className="h-[50px] w-full rounded-[9px] border border-border bg-white pl-[46px] pr-4 text-sm text-ink outline-none transition placeholder:text-[#a0aaa4] focus:border-brand focus:ring-[3px] focus:ring-brand/10" id="email" name="email" type="email" placeholder="you@company.com" autoComplete="username" required />
             </div>
 
-            <div className="password-label-row">
-              <label className="field-label" htmlFor="password">Password</label>
-              <a className="text-link" href="mailto:support@haven.example?subject=Password%20reset">Forgot password?</a>
+            <div className="flex items-center justify-between">
+              <label className="mb-2 block text-sm font-semibold text-[#30443b]" htmlFor="password">Password</label>
+              <a className="text-xs font-semibold text-brand hover:text-brand-dark hover:underline" href="mailto:support@haven.example?subject=Password%20reset">Forgot password?</a>
             </div>
-            <div className="input-wrap">
-              <svg className="input-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <rect x="3.5" y="8.5" width="13" height="9" rx="2" stroke="currentColor" strokeWidth="1.5" />
-                <path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-              </svg>
-              <input id="password" name="password" type={showPassword ? "text" : "password"} placeholder="Enter your password" autoComplete="current-password" required minLength={8} />
-              <button className="password-toggle" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>
-                {showPassword ? "Hide" : "Show"}
-              </button>
+            <div className="relative mb-[22px] flex items-center">
+              <svg className="pointer-events-none absolute left-[15px] z-[1] h-[19px] w-[19px] text-[#97a49c]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.5" y="8.5" width="13" height="9" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
+              <input className="h-[50px] w-full rounded-[9px] border border-border bg-white pl-[46px] pr-16 text-sm text-ink outline-none transition placeholder:text-[#a0aaa4] focus:border-brand focus:ring-[3px] focus:ring-brand/10" id="password" name="password" type={showPassword ? "text" : "password"} placeholder="Enter your password" autoComplete="current-password" required minLength={8} />
+              <button className="absolute right-3.5 py-1 pl-2 text-xs font-semibold text-[#718078]" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button>
             </div>
 
-            <label className="remember-option">
-              <input type="checkbox" name="remember" />
-              <span className="custom-checkbox" aria-hidden="true" />
+            <label className="mb-[25px] flex w-fit cursor-pointer items-center gap-2.5 text-sm text-[#627168]">
+              <input className="peer sr-only" type="checkbox" name="remember" />
+              <span aria-hidden="true" className="grid h-[18px] w-[18px] place-items-center rounded-[5px] border border-[#ccd7cf] bg-white after:h-[5px] after:w-2 after:rotate-[-45deg] after:border-b-2 after:border-l-2 after:border-white after:content-[''] peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-brand/20" />
               <span>Keep me signed in</span>
             </label>
 
-            <button className="sign-in-button" type="submit">
-              Sign in <span aria-hidden="true">→</span>
-            </button>
-            {message && <p className="form-message" role="status">{message}</p>}
+            <button className="flex h-[51px] items-center justify-center gap-3 rounded-[9px] bg-brand text-sm font-bold text-white shadow-[0_5px_12px_rgba(23,107,82,0.16)] transition hover:-translate-y-px hover:bg-brand-dark" type="submit">Sign in <span aria-hidden="true" className="text-lg font-normal">→</span></button>
+            {message && <p className="mt-3 text-xs text-brand" role="status">{message}</p>}
           </form>
 
-          <div className="login-footer">
-            <span className="secure-indicator"><span /> Secure admin access</span>
-            <span>Need help? <a className="text-link" href="mailto:support@haven.example">Contact support</a></span>
+          <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#edf0ed] pt-5 text-xs text-muted max-[380px]:flex-col max-[380px]:items-start">
+            <span className="inline-flex items-center gap-[7px]"><span className="h-[7px] w-[7px] rounded-full bg-[#61a97f]" /> Secure admin access</span>
+            <span>Need help? <a className="font-semibold text-brand hover:text-brand-dark hover:underline" href="mailto:support@haven.example">Contact support</a></span>
           </div>
         </div>
       </section>
-      <footer className="page-footer"><span>© 2026 Haven Home Services</span><span>Thoughtful care, every day.</span></footer>
+      <footer className="flex w-full max-w-[1040px] justify-between gap-3 px-1 pt-5 text-xs text-[#9aa59e] max-[380px]:text-[0.6875rem]"><span>© 2026 Haven Home Services</span><span>Thoughtful care, every day.</span></footer>
     </main>
   );
 }
