@@ -1,20 +1,57 @@
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Avatar, Icon, MetricCard, Panel, StatusBadge } from "../../../shared/components/ui";
+import { Avatar, Button, Dialog, Icon, MetricCard, Panel, StatusBadge } from "../../../shared/components/ui";
 import { useServiceCatalog } from "../context/ServiceCatalogContext";
 import { formatCurrency, formatDuration } from "../../../shared/utils/formatters";
+import type { ServiceStatus } from "../../../services/serviceCatalog";
+
+const inputClass = "h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/10";
+const labelClass = "mb-1.5 block text-xs font-semibold text-[#30443b]";
 
 export default function ServiceDetailsPage() {
   const { serviceId } = useParams();
-  const { services } = useServiceCatalog();
+  const { services, categories, updateService } = useServiceCatalog();
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [notice, setNotice] = useState("");
   const service = services.find((item) => item.id === serviceId);
   if (!service) return <Navigate to="/services" replace/>;
   const relatedServices = services.filter((item) => item.category === service.category && item.id !== service.id);
 
+  const saveService = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    updateService(service.id, {
+      name: String(data.get("name")).trim(),
+      category: String(data.get("category")),
+      serviceType: String(data.get("serviceType")),
+      description: String(data.get("description")).trim(),
+      startingPrice: Number(data.get("startingPrice")),
+      durationMinutes: Number(data.get("durationMinutes")),
+      taxRate: Number(data.get("taxRate")),
+      status: String(data.get("status")) as ServiceStatus,
+      coverage: String(data.get("coverage")).split("\n").map((item) => item.trim()).filter(Boolean),
+      includes: String(data.get("includes")).split("\n").map((item) => item.trim()).filter(Boolean),
+      preparation: String(data.get("preparation")).trim() || "No special preparation required.",
+    });
+    setShowEditDialog(false);
+    setNotice("Service details updated.");
+    window.setTimeout(() => setNotice(""), 4000);
+  };
+
+  const toggleAvailability = () => {
+    const nextStatus: ServiceStatus = service.status === "Active" ? "Inactive" : "Active";
+    updateService(service.id, { status: nextStatus });
+    setNotice(`${service.name} is now ${nextStatus.toLowerCase()}.`);
+    window.setTimeout(() => setNotice(""), 4000);
+  };
+
   return <>
     <div className="mb-5"><Link to="/services" className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-brand"><Icon name="chevron" size={15} className="rotate-180"/>Service catalog</Link></div>
     <Panel className="mb-5 p-5 sm:p-6">
-      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start"><div className="flex items-start gap-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name="wrench" size={22}/></span><div><div className="mb-2 flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-[0.1em] text-brand">{service.category}</span><StatusBadge value={service.status}/></div><h1 className="font-heading text-xl font-bold tracking-[-0.04em] text-ink sm:text-2xl">{service.name}</h1><p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">{service.description}</p><p className="mt-3 text-[10px] font-medium text-muted">Service code <span className="text-[#66746d]">{service.code}</span></p></div></div><Link to="/bookings" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15"><Icon name="calendar" size={16}/>View bookings</Link></div>
+      <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-start"><div className="flex items-start gap-4"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand"><Icon name="wrench" size={22}/></span><div><div className="mb-2 flex flex-wrap items-center gap-2"><span className="text-[10px] font-bold uppercase tracking-[0.1em] text-brand">{service.category}</span><StatusBadge value={service.status}/></div><h1 className="font-heading text-xl font-bold tracking-[-0.04em] text-ink sm:text-2xl">{service.name}</h1><p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">{service.description}</p><p className="mt-3 text-[10px] font-medium text-muted">Service code <span className="text-[#66746d]">{service.code}</span></p></div></div><div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={() => setShowEditDialog(true)}><Icon name="settings" size={15}/>Edit service</Button><Button variant="secondary" onClick={toggleAvailability}><Icon name={service.status === "Active" ? "close" : "check"} size={15}/>{service.status === "Active" ? "Deactivate" : "Activate"}</Button><Link to="/bookings" className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand px-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-dark focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15"><Icon name="calendar" size={16}/>View bookings</Link></div></div>
     </Panel>
+
+    {notice && <div role="status" className="mb-5 flex items-center gap-2 rounded-lg bg-[#eaf5ee] px-3 py-2.5 text-xs font-medium text-[#28764d]"><Icon name="check" size={15}/>{notice}</div>}
 
     <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricCard label="Starting price" value={formatCurrency(service.startingPrice)} change="Before applicable tax" tone="green" icon="wallet"/>
@@ -37,5 +74,20 @@ export default function ServiceDetailsPage() {
         {relatedServices.length > 0 && <Panel className="overflow-hidden"><div className="border-b border-border p-5"><h2 className="text-sm font-bold text-ink">More in {service.category}</h2></div><div className="divide-y divide-[#edf0ed]">{relatedServices.map((item) => <Link key={item.id} to={`/services/${item.id}`} className="flex items-center gap-3 p-4 transition hover:bg-[#fafbf9]"><Avatar initials={item.category.split(/\s+/).map((part) => part[0]).slice(0, 2).join("")} size="sm"/><span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-ink">{item.name}</span><span className="mt-1 block text-[10px] text-muted">From {formatCurrency(item.startingPrice)} · {formatDuration(item.durationMinutes)}</span></span><Icon name="chevron" size={16} className="text-muted"/></Link>)}</div></Panel>}
       </div>
     </div>
+    <Dialog open={showEditDialog} title="Edit service" description="Update the catalog details, pricing, and availability for this service." onClose={() => setShowEditDialog(false)} className="max-w-3xl">
+      <form onSubmit={saveService} className="space-y-4"><div className="grid gap-4 sm:grid-cols-2">
+        <label className="sm:col-span-2"><span className={labelClass}>Service name <span className="text-[#c35d51]">*</span></span><input required name="name" defaultValue={service.name} className={inputClass}/></label>
+        <label><span className={labelClass}>Category</span><select name="category" defaultValue={service.category} className={inputClass}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label>
+        <label><span className={labelClass}>Service type</span><select name="serviceType" defaultValue={service.serviceType} className={inputClass}>{["Maintenance", "Repair", "Installation", "Cleaning", "Inspection"].map((type) => <option key={type}>{type}</option>)}</select></label>
+        <label><span className={labelClass}>Starting price (₹)</span><input required min="0" step="1" type="number" name="startingPrice" defaultValue={service.startingPrice} className={inputClass}/></label>
+        <label><span className={labelClass}>Duration (minutes)</span><input required min="15" step="15" type="number" name="durationMinutes" defaultValue={service.durationMinutes} className={inputClass}/></label>
+        <label><span className={labelClass}>Tax rate (%)</span><input required min="0" max="100" step="0.1" type="number" name="taxRate" defaultValue={service.taxRate} className={inputClass}/></label>
+        <label><span className={labelClass}>Availability</span><select name="status" defaultValue={service.status} className={inputClass}><option>Active</option><option>Inactive</option><option>Draft</option></select></label>
+        <label className="sm:col-span-2"><span className={labelClass}>Customer-facing description</span><textarea required name="description" rows={3} defaultValue={service.description} className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/10"/></label>
+        <label><span className={labelClass}>Coverage <span className="font-normal text-muted">(one per line)</span></span><textarea name="coverage" rows={4} defaultValue={service.coverage.join("\n")} className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/10"/></label>
+        <label><span className={labelClass}>Included work <span className="font-normal text-muted">(one per line)</span></span><textarea name="includes" rows={4} defaultValue={service.includes.join("\n")} className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/10"/></label>
+        <label className="sm:col-span-2"><span className={labelClass}>Customer preparation notes</span><textarea name="preparation" rows={2} defaultValue={service.preparation} className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/10"/></label>
+      </div><div className="flex justify-end gap-2 border-t border-border pt-4"><Button variant="secondary" onClick={() => setShowEditDialog(false)}>Cancel</Button><Button type="submit"><Icon name="check" size={15}/>Save changes</Button></div></form>
+    </Dialog>
   </>;
 }

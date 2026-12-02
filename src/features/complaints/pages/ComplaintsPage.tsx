@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Avatar, Button, Dialog, Icon, MetricCard, PageHeader, Panel, StatusBadge } from "../../../shared/components/ui";
 import { useBookings } from "../../bookings/context/BookingContext";
-import { customers } from "../../../services/customerService";
+import { useCustomerDirectory } from "../../customers/context/CustomerDirectoryContext";
 import { useServiceOperations } from "../../../contexts/ServiceOperationsContext";
 import type { ComplaintStatus } from "../../../services/operationsService";
 
@@ -14,6 +14,7 @@ const initials = (name: string) => name.split(" ").map((part) => part[0]).slice(
 export default function ComplaintsPage() {
   const { complaints, jobs, createComplaint } = useServiceOperations();
   const { bookings } = useBookings();
+  const { customers } = useCustomerDirectory();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const requestedBookingId = searchParams.get("bookingId") ?? "";

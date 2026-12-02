@@ -5,6 +5,7 @@ type ServiceCatalogValue = {
   services: ServiceRecord[];
   categories: string[];
   addService: (service: Omit<ServiceRecord, "id" | "bookings">) => ServiceRecord;
+  updateService: (id: string, changes: Partial<Omit<ServiceRecord, "id" | "bookings">>) => void;
   addCategory: (category: string) => void;
 };
 
@@ -43,6 +44,7 @@ export function ServiceCatalogProvider({ children }: { children: ReactNode }) {
       setCatalog((current) => ({ ...current, services: [service, ...current.services] }));
       return service;
     },
+    updateService: (id, changes) => setCatalog((current) => ({ ...current, services: current.services.map((service) => service.id === id ? { ...service, ...changes } : service) })),
     addCategory: (newCategory) => {
       const name = newCategory.trim();
       if (!name) return;

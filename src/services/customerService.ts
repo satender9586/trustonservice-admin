@@ -5,7 +5,7 @@ export type CustomerBooking = {
   address: string;
   team: string;
   amount: number;
-  status: "Confirmed" | "Pending" | "Completed" | "Cancelled";
+  status: string;
 };
 
 export type CustomerServiceVisit = {

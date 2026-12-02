@@ -10,6 +10,7 @@ import ComplaintDetailsPage from "./features/complaints/pages/ComplaintDetailsPa
 import { ServiceOperationsProvider } from "./contexts/ServiceOperationsContext";
 import CustomersPage from "./features/customers/pages/CustomersPage";
 import CustomerDetailsPage from "./features/customers/pages/CustomerDetailsPage";
+import { CustomerDirectoryProvider } from "./features/customers/context/CustomerDirectoryContext";
 import DashboardPage from "./features/dashboard/pages/DashboardPage";
 import EmployeesPage from "./features/employees/pages/EmployeesPage";
 import EmployeeDetailsPage from "./features/employees/pages/EmployeeDetailsPage";
@@ -40,6 +41,7 @@ function App() {
     <BrowserRouter>
       <AppProvider>
         <ServiceCatalogProvider>
+          <CustomerDirectoryProvider>
           <EmployeeProvider>
             <BookingProvider>
               <ServiceOperationsProvider>
@@ -58,6 +60,7 @@ function App() {
               </ServiceOperationsProvider>
             </BookingProvider>
           </EmployeeProvider>
+          </CustomerDirectoryProvider>
         </ServiceCatalogProvider>
       </AppProvider>
     </BrowserRouter>

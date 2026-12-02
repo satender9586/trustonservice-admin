@@ -11,14 +11,16 @@ export default function ServicesPage() {
   const { services, categories, addService, addCategory } = useServiceCatalog();
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All categories");
+  const [availabilityFilter, setAvailabilityFilter] = useState("All services");
   const [showServiceForm, setShowServiceForm] = useState(false);
   const [newCategorySelected, setNewCategorySelected] = useState(false);
   const [notice, setNotice] = useState("");
   const navigate = useNavigate();
   const filteredServices = useMemo(() => services.filter((service) => {
     const matchesSearch = [service.name, service.category, service.code, service.serviceType].some((field) => field.toLowerCase().includes(search.toLowerCase()));
-    return matchesSearch && (categoryFilter === "All categories" || service.category === categoryFilter);
-  }), [categoryFilter, search, services]);
+    const matchesAvailability = availabilityFilter === "All services" || service.status === availabilityFilter;
+    return matchesSearch && matchesAvailability && (categoryFilter === "All categories" || service.category === categoryFilter);
+  }), [availabilityFilter, categoryFilter, search, services]);
 
   const handleCreateService = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -37,7 +39,7 @@ export default function ServicesPage() {
       description: String(formData.get("description") ?? "").trim(),
       startingPrice: Number(formData.get("startingPrice")),
       durationMinutes: Number(formData.get("durationMinutes")),
-      status: String(formData.get("status")) as "Active" | "Draft",
+      status: String(formData.get("status")) as "Active" | "Inactive" | "Draft",
       taxRate: Number(formData.get("taxRate")),
       coverage: String(formData.get("coverage") ?? "").split("\n").map((item) => item.trim()).filter(Boolean),
       includes: String(formData.get("includes") ?? "").split("\n").map((item) => item.trim()).filter(Boolean),
@@ -60,6 +62,8 @@ export default function ServicesPage() {
       <MetricCard label="Bookings served" value={totalBookings.toLocaleString("en-IN")} change="Across all services" tone="amber" icon="calendar"/>
       <MetricCard label="Average starting price" value={formatCurrency(averagePrice)} change="Before applicable tax" tone="green" icon="wallet"/>
     </div>
+
+    <div className="mb-5 flex flex-wrap gap-2" role="tablist" aria-label="Filter services by availability">{["All services", "Active", "Inactive", "Draft"].map((status) => { const count = status === "All services" ? services.length : services.filter((service) => service.status === status).length; return <button key={status} role="tab" aria-selected={availabilityFilter === status} onClick={() => setAvailabilityFilter(status)} className={`inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition ${availabilityFilter === status ? "border-brand bg-brand-soft text-brand" : "border-border bg-white text-muted hover:bg-page hover:text-ink"}`}>{status}<span className={`rounded-full px-1.5 py-0.5 text-[10px] ${availabilityFilter === status ? "bg-white/80 text-brand" : "bg-page text-muted"}`}>{count}</span></button>; })}</div>
 
     <Panel className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:px-6"><div><h2 className="text-sm font-bold text-ink">All services</h2><p className="mt-1 text-xs text-muted">Select a service to view its full setup and operating details.</p></div><span className="rounded-full bg-brand-soft px-2.5 py-1 text-[10px] font-semibold text-brand">{filteredServices.length} offerings</span></div>
@@ -85,7 +89,7 @@ export default function ServicesPage() {
           <div><label className={fieldLabel} htmlFor="service-price">Starting price (₹) <span className="text-[#c35d51]">*</span></label><input required min="0" step="1" type="number" id="service-price" name="startingPrice" placeholder="799" className={textField}/></div>
           <div><label className={fieldLabel} htmlFor="service-duration">Estimated duration (minutes) <span className="text-[#c35d51]">*</span></label><input required min="15" step="15" type="number" id="service-duration" name="durationMinutes" placeholder="60" className={textField}/></div>
           <div><label className={fieldLabel} htmlFor="service-tax">Tax rate (%)</label><input min="0" max="100" step="0.1" type="number" id="service-tax" name="taxRate" defaultValue="18" className={textField}/></div>
-          <div><label className={fieldLabel} htmlFor="service-status">Availability</label><select id="service-status" name="status" className={textField}><option>Active</option><option>Draft</option></select></div>
+          <div><label className={fieldLabel} htmlFor="service-status">Availability</label><select id="service-status" name="status" className={textField}><option>Active</option><option>Inactive</option><option>Draft</option></select></div>
           <div className="sm:col-span-2"><label className={fieldLabel} htmlFor="service-description">Customer-facing description <span className="text-[#c35d51]">*</span></label><textarea required id="service-description" name="description" rows={3} placeholder="Explain what the service covers and who it is for." className="w-full resize-y rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10"/></div>
           <div><label className={fieldLabel} htmlFor="service-coverage">Eligible equipment or areas <span className="font-normal text-muted">(one per line)</span></label><textarea id="service-coverage" name="coverage" rows={3} placeholder={"Split AC units\nWindow AC units"} className="w-full resize-y rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10"/></div>
           <div><label className={fieldLabel} htmlFor="service-includes">What's included <span className="font-normal text-muted">(one per line)</span></label><textarea id="service-includes" name="includes" rows={3} placeholder={"Inspection and diagnosis\nBasic cleaning"} className="w-full resize-y rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10"/></div>

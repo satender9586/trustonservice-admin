@@ -1,15 +1,19 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Avatar, Button, Icon, MetricCard, PageHeader, Panel, StatusBadge } from "../../../shared/components/ui";
-import { customers } from "../../../services/customerService";
+import { useCustomerDirectory } from "../context/CustomerDirectoryContext";
 import { formatCurrency } from "../../../shared/utils/formatters";
 
 const initials = (name: string) => name.split(" ").map((part) => part[0]).slice(0, 2).join("");
 
 export default function CustomersPage() {
   const navigate = useNavigate();
+  const { customers } = useCustomerDirectory();
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All customers");
+  const activeCount = customers.filter((customer) => customer.status === "Active").length;
+  const repeatCount = customers.filter((customer) => customer.completedBookings > 1).length;
+  const averageLifetimeValue = customers.length ? customers.reduce((sum, customer) => sum + customer.lifetimeValue, 0) / customers.length : 0;
   const visibleCustomers = useMemo(() => customers.filter((customer) => {
     const matchesQuery = [customer.id, customer.name, customer.email, customer.phone, customer.area].some((value) => value.toLowerCase().includes(query.toLowerCase()));
     return matchesQuery && (status === "All customers" || customer.status === status);
@@ -28,15 +32,15 @@ export default function CustomersPage() {
   return <>
     <PageHeader title="Customer management" description="View customer profiles, contact details, and complete service history." />
     <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <MetricCard label="Total customers" value="2,840" change="+12.8% this month" tone="green" icon="users" />
-      <MetricCard label="Active customers" value="2,416" change="85% of customer base" tone="blue" icon="check" />
-      <MetricCard label="Repeat customers" value="68.4%" change="+4.1% this quarter" tone="amber" icon="chart" />
-      <MetricCard label="Lifetime value" value="₹3,240" change="Average per customer" tone="green" icon="wallet" />
+      <MetricCard label="Total customers" value={customers.length.toLocaleString("en-IN")} change="Saved customer profiles" tone="green" icon="users" />
+      <MetricCard label="Active customers" value={activeCount.toLocaleString("en-IN")} change="Current active profiles" tone="blue" icon="check" />
+      <MetricCard label="Repeat customers" value={customers.length ? `${Math.round(repeatCount / customers.length * 100)}%` : "0%"} change={`${repeatCount} with repeat services`} tone="amber" icon="chart" />
+      <MetricCard label="Lifetime value" value={formatCurrency(averageLifetimeValue)} change="Average per customer" tone="green" icon="wallet" />
     </div>
 
     <Panel className="overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-4 p-5 sm:px-6">
-        <div><h2 className="text-sm font-bold text-ink">Customer directory</h2><p className="mt-1 text-xs text-muted">{visibleCustomers.length} of {customers.length} sample profiles · Select a customer to view their full record</p></div>
+        <div><h2 className="text-sm font-bold text-ink">Customer directory</h2><p className="mt-1 text-xs text-muted">{visibleCustomers.length} of {customers.length} profiles · Select a customer to view their full record</p></div>
         <Button variant="secondary" className="!h-9" onClick={exportCustomers}><Icon name="download" size={16} />Export CSV</Button>
       </div>
       <div className="flex flex-col gap-3 border-t border-border bg-[#fcfdfc] p-4 sm:flex-row sm:items-center sm:px-6">

@@ -31,13 +31,13 @@ The interface uses Tailwind CSS with shared color, font, and type-size tokens in
 
 React Router handles navigation. Each sidebar item opens its matching route (for example, `/bookings` or `/finance`), `/` redirects to `/dashboard`, and browser back/forward navigation is supported.
 
-Customer profiles are available at `/customers/:customerId` from the customer directory. Each profile includes contact and address details, account metrics, upcoming bookings, and completed service history. Customer records in `src/services/customerService.ts` are sample data for the interface.
+Customer profiles are available at `/customers/:customerId` from the customer directory. Each profile includes contact and address details, account metrics, bookings, and completed service history. Sample profiles start in `src/services/customerService.ts`; new profiles are saved in browser storage and linked to their bookings.
 
 The service catalog uses one shared dialog component for create flows. Add a service with a new or existing category, type, price, duration, tax rate, description, coverage, inclusions, and customer preparation notes. Service profiles are available at `/services/:serviceId`; catalog edits are kept in browser storage for this prototype.
 
 Employee profiles are available at `/employees/:employeeId` from the employee directory. Profiles include employment and contact records, team assignments, emergency contacts, skills, credentials, attendance, schedule, performance, and completed work history. New employee entries are stored in this browser for the prototype.
 
-Booking records open at `/bookings/:bookingId`. The booking queue supports status and payment filters; each detail view includes customer and service links, scheduling and access notes, pricing, an activity trail, employee assignment, payment state, and operational priority. Status changes follow a booking lifecycle, and booking changes are kept in browser storage for the prototype.
+In the admin workspace, staff can add a booking from a direct call using an existing customer or create a new caller profile in the same flow. The form captures contact and service address details, service, preferred appointment, assignment, notes, and payment information. Booking records open at `/bookings/:bookingId`. The booking queue supports status and payment filters; each detail view includes customer and service links, scheduling and access notes, pricing, an activity trail, employee assignment, payment state, and operational priority. Booking, customer, and assignment changes are kept in browser storage for this prototype.
 
 Complaints have their own queue and case page at `/complaints/:complaintId`. A case can be linked to its booking, customer, and service, assigned to an employee, escalated, resolved with a recorded outcome, and closed. Booking details link to related complaints, and customer profiles retain their complaint history. Complaint and operations records are saved in browser storage for this prototype. A separate Jobs page is not included yet.
 

@@ -5,10 +5,10 @@ import { formatCurrency } from "../../../shared/utils/formatters";
 import { useBookings } from "../context/BookingContext";
 import { useEmployees } from "../../employees/context/EmployeeContext";
 import { useServiceCatalog } from "../../services/context/ServiceCatalogContext";
-import { customers } from "../../../services/customerService";
+import { useCustomerDirectory } from "../../customers/context/CustomerDirectoryContext";
 import type { Booking, BookingStatus } from "../../../services/bookingService";
 
-const bookingStatuses: ("All statuses" | BookingStatus)[] = ["All statuses", "Requested", "Confirmed", "Assigned", "In progress", "Completed", "Rescheduled", "Cancelled"];
+const bookingStatuses: ("All statuses" | BookingStatus)[] = ["All statuses", "Requested", "Confirmed", "Assigned", "In progress", "Completed", "Reopened", "Rescheduled", "Cancelled"];
 const initials = (name: string) => name.split(" ").map((part) => part[0]).slice(0, 2).join("");
 const inputStyle = "h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-ink outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10";
 const labelStyle = "mb-1.5 block text-xs font-semibold text-[#30443b]";
@@ -21,6 +21,7 @@ export default function BookingsPage() {
   const { bookings, addBooking, updateBooking } = useBookings();
   const { employees } = useEmployees();
   const { services } = useServiceCatalog();
+  const { customers, addCustomer } = useCustomerDirectory();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<(typeof bookingStatuses)[number]>("All statuses");
@@ -36,7 +37,7 @@ export default function BookingsPage() {
   const subtotal = selectedService?.startingPrice ?? 0;
   const taxAmount = Math.round(subtotal * taxRate / 100);
   const total = Math.max(0, subtotal + taxAmount - discount);
-  const activeStatuses: BookingStatus[] = ["Requested", "Confirmed", "Assigned", "In progress", "Rescheduled"];
+  const activeStatuses: BookingStatus[] = ["Requested", "Confirmed", "Assigned", "In progress", "Reopened", "Rescheduled"];
   const visibleBookings = useMemo(() => bookings.filter((booking) => {
     const values = [booking.id, booking.customerName, booking.customerPhone, booking.serviceName, booking.area, booking.assignedEmployeeId];
     return values.some((value) => value.toLowerCase().includes(query.toLowerCase()))
@@ -72,8 +73,22 @@ export default function BookingsPage() {
   const createBooking = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const customer = customers.find((item) => item.id === String(form.get("customerId")));
+    const source = String(form.get("source"));
+    const customerId = String(form.get("customerId"));
     const service = services.find((item) => item.id === String(form.get("serviceId")) && item.status === "Active");
+    const newPhone = String(form.get("newCustomerPhone") ?? "").trim();
+    const existingCaller = newPhone ? customers.find((item) => item.phone.replace(/\D/g, "") === newPhone.replace(/\D/g, "")) : undefined;
+    const customer = customerId === "__new__" ? existingCaller ?? addCustomer({
+      name: String(form.get("newCustomerName")).trim(),
+      email: String(form.get("newCustomerEmail")).trim(),
+      phone: newPhone,
+      address: String(form.get("address")).trim(),
+      area: String(form.get("area")).trim(),
+      city: String(form.get("city")).trim(),
+      postalCode: String(form.get("postalCode")).trim(),
+      source,
+      preferredContact: "Phone call",
+    }) : customers.find((item) => item.id === customerId);
     if (!customer || !service) {
       setFormError("Select a customer and an active service to continue.");
       return;
@@ -112,14 +127,14 @@ export default function BookingsPage() {
       total,
       paymentStatus,
       paymentMethod: String(form.get("paymentMethod")),
-      source: String(form.get("source")),
+      source,
     });
     resetCreateForm();
     navigate(`/bookings/${booking.id}`);
   };
 
   return <>
-    <PageHeader title="Booking operations" description="Review requests, coordinate schedules, assign field teams, and track payments." action="Create booking" onAction={() => setShowCreateDialog(true)} />
+    <PageHeader title="Booking operations" description="Record customer requests and phone bookings, coordinate schedules, and assign field teams." action="Create booking" onAction={() => setShowCreateDialog(true)} />
     <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricCard label="Today's appointments" value={String(todayBookings)} change={today} tone="blue" icon="calendar"/>
       <MetricCard label="Active bookings" value={String(activeCount)} change="Across all service stages" tone="green" icon="briefcase"/>
@@ -151,9 +166,10 @@ export default function BookingsPage() {
     <Dialog open={showCreateDialog} title="Create a booking" description="Add a customer request with a complete schedule, service, assignment, and payment record." onClose={resetCreateForm} className="max-w-4xl">
       <form onSubmit={createBooking} className="space-y-6">
         <section><div className="mb-3"><h3 className="text-sm font-bold text-ink">Customer & service</h3><p className="mt-1 text-xs text-muted">Choose a customer and active service. Customer contact details and service pricing will be filled in automatically.</p></div><div className="grid gap-4 sm:grid-cols-2">
-          <label><span className={labelStyle}>Customer <span className="text-[#c35d51]">*</span></span><select required name="customerId" value={selectedCustomerId} onChange={(event) => setSelectedCustomerId(event.target.value)} className={inputStyle}><option value="">Select a customer</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name} · {customer.id}</option>)}</select></label>
+          <label><span className={labelStyle}>Customer <span className="text-[#c35d51]">*</span></span><select required name="customerId" value={selectedCustomerId} onChange={(event) => setSelectedCustomerId(event.target.value)} className={inputStyle}><option value="">Select an existing customer</option><option value="__new__">+ Add new customer / phone booking</option>{customers.map((customer) => <option key={customer.id} value={customer.id}>{customer.name} · {customer.id}</option>)}</select></label>
           <label><span className={labelStyle}>Service <span className="text-[#c35d51]">*</span></span><select required name="serviceId" value={selectedServiceId} onChange={(event) => { const service = services.find((item) => item.id === event.target.value); setSelectedServiceId(event.target.value); setTaxRate(service?.taxRate ?? 18); setDiscount(0); }} className={inputStyle}><option value="">Select an active service</option>{services.filter((service) => service.status === "Active").map((service) => <option key={service.id} value={service.id}>{service.name} · {service.category}</option>)}</select></label>
           {selectedCustomer && <div key={selectedCustomer.id} className="grid gap-4 sm:col-span-2 sm:grid-cols-2"><label><span className={labelStyle}>Customer email</span><input readOnly value={selectedCustomer.email} className={`${inputStyle} bg-page text-muted`}/></label><label><span className={labelStyle}>Customer phone</span><input readOnly value={selectedCustomer.phone} className={`${inputStyle} bg-page text-muted`}/></label><label><span className={labelStyle}>Service address <span className="text-[#c35d51]">*</span></span><input required name="address" defaultValue={selectedCustomer.address} className={inputStyle}/></label><label><span className={labelStyle}>Area <span className="text-[#c35d51]">*</span></span><input required name="area" defaultValue={selectedCustomer.area} className={inputStyle}/></label><label><span className={labelStyle}>City <span className="text-[#c35d51]">*</span></span><input required name="city" defaultValue={selectedCustomer.city} className={inputStyle}/></label><label><span className={labelStyle}>Postal code</span><input name="postalCode" defaultValue={selectedCustomer.postalCode} className={inputStyle}/></label></div>}
+          {selectedCustomerId === "__new__" && <div className="grid gap-4 rounded-xl border border-dashed border-border p-4 sm:col-span-2 sm:grid-cols-2"><div className="sm:col-span-2"><h4 className="text-xs font-bold text-ink">New caller details</h4><p className="mt-1 text-[11px] text-muted">A customer profile will be created and linked to this booking.</p></div><label><span className={labelStyle}>Customer name <span className="text-[#c35d51]">*</span></span><input required name="newCustomerName" autoComplete="name" className={inputStyle}/></label><label><span className={labelStyle}>Phone number <span className="text-[#c35d51]">*</span></span><input required type="tel" name="newCustomerPhone" autoComplete="tel" className={inputStyle}/></label><label className="sm:col-span-2"><span className={labelStyle}>Email address</span><input type="email" name="newCustomerEmail" autoComplete="email" className={inputStyle}/></label><label><span className={labelStyle}>Service address <span className="text-[#c35d51]">*</span></span><input required name="address" autoComplete="street-address" className={inputStyle}/></label><label><span className={labelStyle}>Area <span className="text-[#c35d51]">*</span></span><input required name="area" className={inputStyle}/></label><label><span className={labelStyle}>City <span className="text-[#c35d51]">*</span></span><input required name="city" autoComplete="address-level2" className={inputStyle}/></label><label><span className={labelStyle}>Postal code</span><input name="postalCode" autoComplete="postal-code" className={inputStyle}/></label></div>}
         </div>{selectedService && <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 rounded-lg bg-brand-soft px-3 py-2.5 text-xs text-[#526258]"><span><strong className="text-ink">{selectedService.durationMinutes} min</strong> estimated duration</span><span><strong className="text-ink">{selectedService.category}</strong> category</span><span>Starting at <strong className="text-ink">{formatCurrency(selectedService.startingPrice)}</strong></span></div>}</section>
 
         <section className="border-t border-border pt-5"><div className="mb-3"><h3 className="text-sm font-bold text-ink">Schedule & dispatch</h3><p className="mt-1 text-xs text-muted">Confirm the appointment window and optionally assign an available employee.</p></div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -162,7 +178,7 @@ export default function BookingsPage() {
           <label><span className={labelStyle}>Booking status</span><select name="status" className={inputStyle}><option value="Requested">Requested · needs confirmation</option><option value="Confirmed">Confirmed</option></select></label>
           <label><span className={labelStyle}>Assign employee</span><select name="employeeId" className={inputStyle}><option value="">Leave unassigned</option>{employees.filter((employee) => employee.status === "Active").map((employee) => <option key={employee.id} value={employee.id}>{employee.name} · {employee.role} · {employee.team}</option>)}</select></label>
           <label><span className={labelStyle}>Priority</span><select name="priority" className={inputStyle}><option>Normal</option><option>High</option><option>Urgent</option></select></label>
-          <label><span className={labelStyle}>Booking source</span><select name="source" className={inputStyle}><option>Phone</option><option>Walk-in</option><option>WhatsApp</option><option>Admin entry</option><option>Partner referral</option></select></label>
+          <label><span className={labelStyle}>Booking source</span><select name="source" className={inputStyle}><option>Direct call</option><option>Walk-in</option><option>WhatsApp</option><option>Admin entry</option><option>Partner referral</option></select></label>
         </div></section>
 
         <section className="border-t border-border pt-5"><div className="mb-3"><h3 className="text-sm font-bold text-ink">Service notes & access</h3><p className="mt-1 text-xs text-muted">Capture details the field team needs, plus internal-only handling notes.</p></div><div className="grid gap-4 sm:grid-cols-2"><label><span className={labelStyle}>Arrival and access instructions</span><textarea name="accessInstructions" rows={2} placeholder="Gate access, parking, call-ahead request…" className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10"/></label><label><span className={labelStyle}>Customer service notes</span><textarea name="customerNotes" rows={2} placeholder="Issue description, requested work, preferences…" className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10"/></label><label className="sm:col-span-2"><span className={labelStyle}>Internal notes <span className="font-normal text-muted">(admin only)</span></span><textarea name="internalNotes" rows={2} placeholder="Dispatch instructions or internal context…" className="w-full rounded-lg border border-border bg-white px-3 py-2.5 text-sm text-ink outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10"/></label></div></section>
