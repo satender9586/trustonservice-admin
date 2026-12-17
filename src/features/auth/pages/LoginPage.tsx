@@ -7,14 +7,13 @@ function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { login, status } = useAuth();
+  const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
-  if (status === "authenticated") return <Navigate to="/dashboard" replace />;
+  if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -22,7 +21,7 @@ function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      await login(email.trim(), password, rememberMe);
+      await login(email.trim(), password);
       const destination = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
       navigate(destination || "/dashboard", { replace: true });
     } catch (cause) {
@@ -83,12 +82,6 @@ function LoginPage() {
               <input className="h-[50px] w-full rounded-[9px] border border-border bg-white pl-[46px] pr-16 text-sm text-ink outline-none transition placeholder:text-[#a0aaa4] focus:border-brand focus:ring-[3px] focus:ring-brand/10" id="password" name="password" type={showPassword ? "text" : "password"} placeholder="Enter your password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
               <button className="absolute right-3.5 py-1 pl-2 text-xs font-semibold text-[#718078]" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button>
             </div>
-
-            <label className="mb-[25px] flex w-fit cursor-pointer items-center gap-2.5 text-sm text-[#627168]">
-              <input className="peer sr-only" type="checkbox" name="remember" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
-              <span aria-hidden="true" className="grid h-[18px] w-[18px] place-items-center rounded-[5px] border border-[#ccd7cf] bg-white after:h-[5px] after:w-2 after:rotate-[-45deg] after:border-b-2 after:border-l-2 after:border-white after:content-[''] peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-brand/20" />
-              <span>Keep me signed in</span>
-            </label>
 
             <button className="flex h-[51px] items-center justify-center gap-3 rounded-[9px] bg-brand text-sm font-bold text-white shadow-[0_5px_12px_rgba(23,107,82,0.16)] transition hover:-translate-y-px hover:bg-brand-dark disabled:cursor-wait disabled:opacity-70" type="submit" disabled={isSubmitting}>{isSubmitting ? "Signing in…" : "Sign in"} {!isSubmitting && <span aria-hidden="true" className="text-lg font-normal">→</span>}</button>
             {error && <p className="mt-3 text-xs text-[#b7443c]" role="alert">{error}</p>}

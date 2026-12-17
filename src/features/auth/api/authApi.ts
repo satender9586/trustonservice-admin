@@ -1,4 +1,3 @@
-import { ApiError } from "../../../services/apiClient";
 import apiClient from "../../../services/apiClient";
 
 export type AuthUser = {
@@ -11,7 +10,6 @@ export type AuthUser = {
 type LoginCredentials = {
   email: string;
   password: string;
-  rememberMe?: boolean;
 };
 
 type AuthResponse = {
@@ -37,21 +35,9 @@ export async function login(credentials: LoginCredentials): Promise<AuthUser> {
   const { data } = await apiClient.post<AuthResponse>("/auth/login", credentials);
   const user = readUser(data);
 
-  // Some APIs only set the session cookie on login and return no user object.
-  return user ?? getCurrentUser();
-}
-
-export async function getCurrentUser(): Promise<AuthUser> {
-  const { data } = await apiClient.get<AuthResponse>("/auth/me");
-  const user = readUser(data);
-
   if (!user) {
-    throw new ApiError("The authentication response did not include a user.");
+    throw new Error("The login response did not include a user.");
   }
 
   return user;
-}
-
-export async function logout(): Promise<void> {
-  await apiClient.post("/auth/logout");
 }

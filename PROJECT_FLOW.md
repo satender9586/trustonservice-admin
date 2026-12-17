@@ -27,7 +27,7 @@ flowchart TD
   D --> L[Administration: Settings]
 ```
 
-The sidebar groups routes into Overview, Workspace, Business, and Administration. Service Operations are represented through separate Bookings and Complaints pages. There is no Jobs page. The login screen calls the shared API client through the auth API and context. Admin routes check the cookie-backed session before rendering.
+The sidebar groups routes into Overview, Workspace, Business, and Administration. Service Operations are represented through separate Bookings and Complaints pages. There is no Jobs page. The login screen calls the shared API client through the auth API and context. Admin routes check the in-memory auth state before rendering.
 
 ## Booking flow
 
@@ -85,13 +85,13 @@ flowchart LR
 
 Customer, booking, service, employee, and operations data are held in React contexts and saved to browser `localStorage`. This keeps the prototype state after a reload in the same browser, but it does not provide shared data between staff or devices. Seed data is defined under `src/services`.
 
-Authentication UI and routing are wired to `/auth/login`, `/auth/me`, and `/auth/logout`. The frontend sends credentials with requests and does not store access or refresh tokens in browser storage. The backend still needs to implement these endpoints, set an `HttpOnly`, `Secure`, `SameSite` session cookie, and validate the session and authorize every protected API request.
+Authentication UI and routing call `/auth/login`. The authenticated user is held in React context only. Reloading the page clears the client auth state and redirects to login; there is no session restore or logout API flow. The backend still needs to implement the login endpoint and authorize protected API requests.
 
 ## Routes
 
 | Route | Purpose |
 | --- | --- |
-| `/login` | Cookie based login UI; calls `/auth/login` and restores the session through `/auth/me` |
+| `/login` | Login UI; calls `/auth/login` and stores the returned user in React context |
 | `/dashboard` | Operations overview |
 | `/customers` and `/customers/:customerId` | Customer directory and complete customer profile |
 | `/services` and `/services/:serviceId` | Service catalog and service setup |
@@ -115,8 +115,8 @@ At the time of this review, `npm run lint` and `npm run build` both pass.
 
 - [ ] Save the backend entry point, schemas, and controllers into this repository.
 - [ ] Choose and configure the database, environment variables, and server start command.
-- [ ] Define API contracts for login/session, customers, services, bookings, employees, and complaints.
-- [ ] Implement the `/auth/login`, `/auth/me`, and `/auth/logout` endpoints with cookie-based authentication and protected API authorization.
+- [ ] Define API contracts for authentication, customers, services, bookings, employees, and complaints.
+- [ ] Implement `/auth/login` and protected API authorization.
 - [ ] Replace browser-only persistence with API requests and handle loading, empty, validation, and error states.
 - [ ] Replace generic Reviews, Finance, Reports, and Settings tables with their real workflows.
 - [ ] Add automated tests for schema validation, booking lifecycle, reopening, and complaint linkage.
