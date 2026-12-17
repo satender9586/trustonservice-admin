@@ -1,13 +1,35 @@
 import { useState, type FormEvent } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { BrandMark } from "../components/BrandMark";
+import { useAuth } from "../hooks/useAuth";
 
 function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
-  const [message, setMessage] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const { login, status } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  if (status === "authenticated") return <Navigate to="/dashboard" replace />;
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("Sign-in is ready to connect to your authentication service.");
+    setError("");
+    setIsSubmitting(true);
+
+    try {
+      await login(email.trim(), password, rememberMe);
+      const destination = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+      navigate(destination || "/dashboard", { replace: true });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Sign-in failed. Please try again.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -49,7 +71,7 @@ function LoginPage() {
             <label className="mb-2 block text-sm font-semibold text-[#30443b]" htmlFor="email">Work email</label>
             <div className="relative mb-[22px] flex items-center">
               <svg className="pointer-events-none absolute left-[15px] z-[1] h-[19px] w-[19px] text-[#97a49c]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="m3.5 5 6.5 5 6.5-5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" /></svg>
-              <input className="h-[50px] w-full rounded-[9px] border border-border bg-white pl-[46px] pr-4 text-sm text-ink outline-none transition placeholder:text-[#a0aaa4] focus:border-brand focus:ring-[3px] focus:ring-brand/10" id="email" name="email" type="email" placeholder="you@company.com" autoComplete="username" required />
+              <input className="h-[50px] w-full rounded-[9px] border border-border bg-white pl-[46px] pr-4 text-sm text-ink outline-none transition placeholder:text-[#a0aaa4] focus:border-brand focus:ring-[3px] focus:ring-brand/10" id="email" name="email" type="email" placeholder="you@company.com" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
             </div>
 
             <div className="flex items-center justify-between">
@@ -58,18 +80,18 @@ function LoginPage() {
             </div>
             <div className="relative mb-[22px] flex items-center">
               <svg className="pointer-events-none absolute left-[15px] z-[1] h-[19px] w-[19px] text-[#97a49c]" viewBox="0 0 20 20" fill="none" aria-hidden="true"><rect x="3.5" y="8.5" width="13" height="9" rx="2" stroke="currentColor" strokeWidth="1.5" /><path d="M6.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5M10 12v2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-              <input className="h-[50px] w-full rounded-[9px] border border-border bg-white pl-[46px] pr-16 text-sm text-ink outline-none transition placeholder:text-[#a0aaa4] focus:border-brand focus:ring-[3px] focus:ring-brand/10" id="password" name="password" type={showPassword ? "text" : "password"} placeholder="Enter your password" autoComplete="current-password" required minLength={8} />
+              <input className="h-[50px] w-full rounded-[9px] border border-border bg-white pl-[46px] pr-16 text-sm text-ink outline-none transition placeholder:text-[#a0aaa4] focus:border-brand focus:ring-[3px] focus:ring-brand/10" id="password" name="password" type={showPassword ? "text" : "password"} placeholder="Enter your password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required minLength={8} />
               <button className="absolute right-3.5 py-1 pl-2 text-xs font-semibold text-[#718078]" type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? "Hide" : "Show"}</button>
             </div>
 
             <label className="mb-[25px] flex w-fit cursor-pointer items-center gap-2.5 text-sm text-[#627168]">
-              <input className="peer sr-only" type="checkbox" name="remember" />
+              <input className="peer sr-only" type="checkbox" name="remember" checked={rememberMe} onChange={(event) => setRememberMe(event.target.checked)} />
               <span aria-hidden="true" className="grid h-[18px] w-[18px] place-items-center rounded-[5px] border border-[#ccd7cf] bg-white after:h-[5px] after:w-2 after:rotate-[-45deg] after:border-b-2 after:border-l-2 after:border-white after:content-[''] peer-checked:border-brand peer-checked:bg-brand peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-brand/20" />
               <span>Keep me signed in</span>
             </label>
 
-            <button className="flex h-[51px] items-center justify-center gap-3 rounded-[9px] bg-brand text-sm font-bold text-white shadow-[0_5px_12px_rgba(23,107,82,0.16)] transition hover:-translate-y-px hover:bg-brand-dark" type="submit">Sign in <span aria-hidden="true" className="text-lg font-normal">→</span></button>
-            {message && <p className="mt-3 text-xs text-brand" role="status">{message}</p>}
+            <button className="flex h-[51px] items-center justify-center gap-3 rounded-[9px] bg-brand text-sm font-bold text-white shadow-[0_5px_12px_rgba(23,107,82,0.16)] transition hover:-translate-y-px hover:bg-brand-dark disabled:cursor-wait disabled:opacity-70" type="submit" disabled={isSubmitting}>{isSubmitting ? "Signing in…" : "Sign in"} {!isSubmitting && <span aria-hidden="true" className="text-lg font-normal">→</span>}</button>
+            {error && <p className="mt-3 text-xs text-[#b7443c]" role="alert">{error}</p>}
           </form>
 
           <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-[#edf0ed] pt-5 text-xs text-muted max-[380px]:flex-col max-[380px]:items-start">

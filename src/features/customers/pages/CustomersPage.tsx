@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Avatar, Button, Icon, MetricCard, PageHeader, Panel, StatusBadge } from "../../../shared/components/ui";
 import { useCustomerDirectory } from "../context/CustomerDirectoryContext";
@@ -14,10 +14,10 @@ export default function CustomersPage() {
   const activeCount = customers.filter((customer) => customer.status === "Active").length;
   const repeatCount = customers.filter((customer) => customer.completedBookings > 1).length;
   const averageLifetimeValue = customers.length ? customers.reduce((sum, customer) => sum + customer.lifetimeValue, 0) / customers.length : 0;
-  const visibleCustomers = useMemo(() => customers.filter((customer) => {
+  const visibleCustomers = customers.filter((customer) => {
     const matchesQuery = [customer.id, customer.name, customer.email, customer.phone, customer.area].some((value) => value.toLowerCase().includes(query.toLowerCase()));
     return matchesQuery && (status === "All customers" || customer.status === status);
-  }), [query, status]);
+  });
   const exportCustomers = () => {
     const rows = [["Customer ID", "Name", "Email", "Phone", "Area", "Bookings", "Lifetime value", "Status"], ...visibleCustomers.map((customer) => [customer.id, customer.name, customer.email, customer.phone, customer.area, String(customer.completedBookings), String(customer.lifetimeValue), customer.status])];
     const csv = rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\n");

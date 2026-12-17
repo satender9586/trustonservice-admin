@@ -21,6 +21,8 @@ The dashboard and navigation cover the operational areas. Bookings and Complaint
 
 ## Project structure
 
+For the current implementation status, user flows, persistence boundaries, and next steps, see [PROJECT_FLOW.md](PROJECT_FLOW.md).
+
 - `src/shared/components` contains reusable visual building blocks such as buttons, icons, panels, badges, metrics, avatars, and data tables.
 - `src/Layout` contains the responsive admin shell, header, and sidebar navigation.
 - `src/contexts` contains app-wide page and navigation state.

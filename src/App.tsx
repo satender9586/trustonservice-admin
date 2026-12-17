@@ -22,6 +22,9 @@ import ServicesPage from "./features/services/pages/ServicesPage";
 import ServiceDetailsPage from "./features/services/pages/ServiceDetailsPage";
 import { ServiceCatalogProvider } from "./features/services/context/ServiceCatalogContext";
 import SettingsPage from "./features/settings/pages/SettingsPage";
+import LoginPage from "./features/auth/pages/LoginPage";
+import { AuthProvider } from "./features/auth/context/AuthContext";
+import { ProtectedRoute } from "./features/auth/components/ProtectedRoute";
 
 const pages: { key: PageKey; Component: ComponentType }[] = [
   { key: "dashboard", Component: DashboardPage },
@@ -40,6 +43,7 @@ function App() {
   return (
     <BrowserRouter>
       <AppProvider>
+      <AuthProvider>
         <ServiceCatalogProvider>
           <CustomerDirectoryProvider>
           <EmployeeProvider>
@@ -47,13 +51,14 @@ function App() {
               <ServiceOperationsProvider>
                 <Routes>
                   <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                  <Route path="/customers/:customerId" element={<AppLayout><CustomerDetailsPage /></AppLayout>} />
-                  <Route path="/services/:serviceId" element={<AppLayout><ServiceDetailsPage /></AppLayout>} />
-                  <Route path="/employees/:employeeId" element={<AppLayout><EmployeeDetailsPage /></AppLayout>} />
-                  <Route path="/bookings/:bookingId" element={<AppLayout><BookingDetailsPage /></AppLayout>} />
-                  <Route path="/complaints/:complaintId" element={<AppLayout><ComplaintDetailsPage /></AppLayout>} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/customers/:customerId" element={<ProtectedRoute><AppLayout><CustomerDetailsPage /></AppLayout></ProtectedRoute>} />
+                  <Route path="/services/:serviceId" element={<ProtectedRoute><AppLayout><ServiceDetailsPage /></AppLayout></ProtectedRoute>} />
+                  <Route path="/employees/:employeeId" element={<ProtectedRoute><AppLayout><EmployeeDetailsPage /></AppLayout></ProtectedRoute>} />
+                  <Route path="/bookings/:bookingId" element={<ProtectedRoute><AppLayout><BookingDetailsPage /></AppLayout></ProtectedRoute>} />
+                  <Route path="/complaints/:complaintId" element={<ProtectedRoute><AppLayout><ComplaintDetailsPage /></AppLayout></ProtectedRoute>} />
                   {pages.map(({ key, Component }) => (
-                    <Route key={key} path={`/${key}`} element={<AppLayout><Component /></AppLayout>} />
+                    <Route key={key} path={`/${key}`} element={<ProtectedRoute><AppLayout><Component /></AppLayout></ProtectedRoute>} />
                   ))}
                   <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
@@ -62,6 +67,7 @@ function App() {
           </EmployeeProvider>
           </CustomerDirectoryProvider>
         </ServiceCatalogProvider>
+      </AuthProvider>
       </AppProvider>
     </BrowserRouter>
   );
