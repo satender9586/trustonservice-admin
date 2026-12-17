@@ -85,13 +85,13 @@ flowchart LR
 
 Customer, booking, service, employee, and operations data are held in React contexts and saved to browser `localStorage`. This keeps the prototype state after a reload in the same browser, but it does not provide shared data between staff or devices. Seed data is defined under `src/services`.
 
-Authentication UI and routing call `/auth/login`. The authenticated user is held in React context only. Reloading the page clears the client auth state and redirects to login; there is no session restore or logout API flow. The backend still needs to implement the login endpoint and authorize protected API requests.
+Authentication UI and routing call `/auth/login` and `/auth/me`. The frontend sends cookies with API requests and checks the existing login when the app starts. The backend must issue a valid cookie from login and authorize protected API requests.
 
 ## Routes
 
 | Route | Purpose |
 | --- | --- |
-| `/login` | Login UI; calls `/auth/login` and stores the returned user in React context |
+| `/login` | Login UI; calls `/auth/login`; app startup restores auth state through `/auth/me` |
 | `/dashboard` | Operations overview |
 | `/customers` and `/customers/:customerId` | Customer directory and complete customer profile |
 | `/services` and `/services/:serviceId` | Service catalog and service setup |
@@ -116,7 +116,7 @@ At the time of this review, `npm run lint` and `npm run build` both pass.
 - [ ] Save the backend entry point, schemas, and controllers into this repository.
 - [ ] Choose and configure the database, environment variables, and server start command.
 - [ ] Define API contracts for authentication, customers, services, bookings, employees, and complaints.
-- [ ] Implement `/auth/login` and protected API authorization.
+- [ ] Implement `/auth/login` and `/auth/me` with cookie credentials and protected API authorization.
 - [ ] Replace browser-only persistence with API requests and handle loading, empty, validation, and error states.
 - [ ] Replace generic Reviews, Finance, Reports, and Settings tables with their real workflows.
 - [ ] Add automated tests for schema validation, booking lifecycle, reopening, and complaint linkage.

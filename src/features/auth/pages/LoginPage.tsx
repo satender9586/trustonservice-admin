@@ -9,11 +9,18 @@ function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { login, isAuthenticated } = useAuth();
+  const { login, isAuthenticated, status } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
   if (isAuthenticated) return <Navigate to="/dashboard" replace />;
+  if (status === "loading") {
+    return (
+      <main className="grid min-h-screen place-items-center bg-page px-5 text-sm text-muted" role="status">
+        Checking your login…
+      </main>
+    );
+  }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

@@ -21,23 +21,24 @@ type AuthResponse = {
   role?: string;
 };
 
-function readUser(payload: AuthResponse): AuthUser | undefined {
+function readUser(payload: AuthResponse | null | undefined): AuthUser | null {
+  if (!payload || typeof payload !== "object") return null;
+
   const dataUser = payload.data && "user" in payload.data ? payload.data.user : payload.data;
   if (payload.user) return payload.user;
   if (dataUser && "id" in dataUser && "email" in dataUser) return dataUser as AuthUser;
   if (payload.id && payload.email) {
     return { id: payload.id, email: payload.email, name: payload.name, role: payload.role };
   }
-  return undefined;
+  return null;
 }
 
-export async function login(credentials: LoginCredentials): Promise<AuthUser> {
+export async function login(credentials: LoginCredentials): Promise<AuthUser | null> {
   const { data } = await apiClient.post<AuthResponse>("/auth/login", credentials);
-  const user = readUser(data);
+  return readUser(data);
+}
 
-  if (!user) {
-    throw new Error("The login response did not include a user.");
-  }
-
-  return user;
+export async function getCurrentUser(): Promise<AuthUser | null> {
+  const { data } = await apiClient.get<AuthResponse>("/auth/me");
+  return readUser(data);
 }
