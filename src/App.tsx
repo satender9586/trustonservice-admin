@@ -24,12 +24,15 @@ import SettingsPage from "./features/settings/pages/SettingsPage";
 import LoginPage from "./features/auth/pages/LoginPage";
 import { AuthProvider } from "./features/auth/context/AuthContext";
 import { ProtectedRoute } from "./features/auth/components/ProtectedRoute";
+import LeadsPage from "./features/leads/pages/LeadsPage";
+import { LeadProvider } from "./features/leads/context/LeadContext";
 
 function App() {
   return (
     <BrowserRouter>
       <AppProvider>
       <AuthProvider>
+        <LeadProvider>
         <ServiceCatalogProvider>
           <CustomerDirectoryProvider>
           <EmployeeProvider>
@@ -40,6 +43,7 @@ function App() {
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/dashboard" element={<ProtectedRoute><AppLayout><DashboardPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/customers" element={<ProtectedRoute><AppLayout><CustomersPage /></AppLayout></ProtectedRoute>} />
+                  <Route path="/leads" element={<ProtectedRoute><AppLayout><LeadsPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/customers/:customerId" element={<ProtectedRoute><AppLayout><CustomerDetailsPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/services" element={<ProtectedRoute><AppLayout><ServicesPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/services/:serviceId" element={<ProtectedRoute><AppLayout><ServiceDetailsPage /></AppLayout></ProtectedRoute>} />
@@ -60,6 +64,7 @@ function App() {
           </EmployeeProvider>
           </CustomerDirectoryProvider>
         </ServiceCatalogProvider>
+        </LeadProvider>
       </AuthProvider>
       </AppProvider>
     </BrowserRouter>
