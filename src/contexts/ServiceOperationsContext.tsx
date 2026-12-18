@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Booking } from "../services/bookingService";
+import type { Booking } from "../features/bookings/types/booking";
 import { initialComplaints, initialJobs, type Complaint, type ComplaintStatus, type Job, type JobStatus } from "../services/operationsService";
 
 type NewComplaint = Pick<Complaint, "bookingId" | "jobId" | "customerId" | "customerName" | "serviceName" | "category" | "title" | "description" | "severity">;

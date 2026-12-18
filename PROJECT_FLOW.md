@@ -84,7 +84,7 @@ flowchart LR
   E[Future API controllers] -. pending .-> F[Database]
 ```
 
-Customer, booking, service, employee, and operations data are held in React contexts and saved to browser `localStorage`. Leads are loaded from `GET /leads`; lead creation and status changes remain in page state until write endpoints are connected. Browser storage keeps prototype data after a reload but does not provide shared data between staff or devices. Seed data is defined under `src/services`.
+Customer, booking, service, employee, and operations data are held in React contexts and saved to browser `localStorage`. Leads are loaded from `GET /leads`, and status changes with a required note are sent to `PATCH /leads/:leadId/status`. Lead creation remains in page state until a create endpoint is connected. Browser storage keeps prototype data after a reload but does not provide shared data between staff or devices. Seed data is defined under `src/services`.
 
 Authentication UI and routing call `/auth/login` and `/auth/me`. The frontend sends cookies with API requests and checks the existing login when the app starts. The backend must issue a valid cookie from login and authorize protected API requests.
 
@@ -95,7 +95,7 @@ Authentication UI and routing call `/auth/login` and `/auth/me`. The frontend se
 | `/login` | Login UI; calls `/auth/login`; app startup restores auth state through `/auth/me` |
 | `/dashboard` | Operations overview |
 | `/customers` and `/customers/:customerId` | Customer directory and complete customer profile |
-| `/leads` | Lead pipeline, enquiry capture, search, and follow-up status |
+| `/leads` and `/leads/:leadId` | Lead pipeline and full lead profile, including linked records, follow-ups, and status history |
 | `/services` and `/services/:serviceId` | Service catalog and service setup |
 | `/bookings` and `/bookings/:bookingId` | Booking queue, assignment, completion, and reopening |
 | `/complaints` and `/complaints/:complaintId` | Complaint queue and case management |

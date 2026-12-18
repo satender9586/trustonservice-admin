@@ -1,14 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getLeads } from "../api/leadApi";
-import type { Lead, LeadStatus, NewLead } from "../../../services/leadService";
+import { convertLeadToBooking as convertLeadRequest, getLeads, patchLeadStatus, postLead } from "../api/leadApi";
+import type { CreateLeadPayload, Lead, LeadConversionPayload, LeadStatus } from "../types/lead";
 
 type LeadContextValue = {
   leads: Lead[];
   isLoading: boolean;
   error: string | null;
   reloadLeads: () => Promise<void>;
-  addLead: (input: NewLead) => Lead;
-  updateLeadStatus: (leadId: string, status: LeadStatus) => void;
+  createLead: (payload: CreateLeadPayload) => Promise<void>;
+  convertLeadToBooking: (leadId: string, payload: LeadConversionPayload) => Promise<void>;
+  updateLeadStatus: (leadId: string, status: LeadStatus, note: string) => Promise<void>;
 };
 
 const LeadContext = createContext<LeadContextValue | null>(null);
@@ -39,17 +40,22 @@ export function LeadProvider({ children }: { children: ReactNode }) {
     isLoading,
     error,
     reloadLeads,
-    addLead: (input) => {
-      const lead: Lead = {
-        ...input,
-        id: `LD-${Date.now().toString().slice(-6)}`,
-        createdAt: new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
-      };
-      setLeads((current) => [lead, ...current]);
-      return lead;
+    createLead: async (payload) => {
+      await postLead(payload);
+      await reloadLeads();
     },
-    updateLeadStatus: (leadId, status) => {
-      setLeads((current) => current.map((lead) => lead.id === leadId ? { ...lead, status } : lead));
+    convertLeadToBooking: async (leadId, payload) => {
+      await convertLeadRequest(leadId, payload);
+      await reloadLeads();
+    },
+    updateLeadStatus: async (leadId, status, note) => {
+      await patchLeadStatus(leadId, status, note);
+      try {
+        setLeads(await getLeads());
+      } catch {
+        // Keep the successful status change visible if the follow-up refresh fails.
+        setLeads((current) => current.map((lead) => lead.id === leadId ? { ...lead, status } : lead));
+      }
     },
   }), [leads, isLoading, error, reloadLeads]);
 

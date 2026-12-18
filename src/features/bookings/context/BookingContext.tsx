@@ -1,40 +1,44 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { initialBookings, type Booking } from "../../../services/bookingService";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { getBookings } from "../api/bookingApi";
+import type { Booking } from "../types/booking";
 
 type BookingContextValue = {
   bookings: Booking[];
+  isLoading: boolean;
+  error: string | null;
+  reloadBookings: () => Promise<void>;
   addBooking: (booking: Omit<Booking, "id" | "events">) => Booking;
   updateBooking: (id: string, changes: Partial<Booking>, actor: string, title: string, detail: string) => void;
 };
 
 const BookingContext = createContext<BookingContextValue | null>(null);
-const STORAGE_KEY = "haven.admin.booking-desk.v1";
-
-function readBookings() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed as Booking[];
-    }
-  } catch {
-    // Invalid browser data falls back to the sample booking queue.
-  }
-  return initialBookings;
-}
 
 export function BookingProvider({ children }: { children: ReactNode }) {
-  const [bookings, setBookings] = useState<Booking[]>(readBookings);
-  useEffect(() => {
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const reloadBookings = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
-    } catch {
-      // The booking desk still works for the current session if storage is unavailable.
+      setBookings(await getBookings());
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load bookings.");
+    } finally {
+      setIsLoading(false);
     }
-  }, [bookings]);
+  }, []);
+
+  useEffect(() => {
+    void reloadBookings();
+  }, [reloadBookings]);
 
   const value = useMemo<BookingContextValue>(() => ({
     bookings,
+    isLoading,
+    error,
+    reloadBookings,
     addBooking: (input) => {
       const now = new Date();
       const timestamp = now.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
@@ -53,7 +57,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         return { ...booking, ...changes, events: [newEvent, ...booking.events] };
       }));
     },
-  }), [bookings]);
+  }), [bookings, isLoading, error, reloadBookings]);
 
   return <BookingContext.Provider value={value}>{children}</BookingContext.Provider>;
 }

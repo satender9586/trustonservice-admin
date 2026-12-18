@@ -21,6 +21,9 @@ export type CustomerServiceVisit = {
 export type Customer = {
   id: string;
   name: string;
+  firstName?: string;
+  lastname?: string;
+  customerNumber?: string;
   email: string;
   phone: string;
   alternatePhone: string;
@@ -35,6 +38,7 @@ export type Customer = {
   postalCode: string;
   lifetimeValue: number;
   completedBookings: number;
+  bookingCount?: number;
   cancelledBookings: number;
   averageRating: number;
   outstandingBalance: number;

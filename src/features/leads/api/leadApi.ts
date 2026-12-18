@@ -1,9 +1,9 @@
 import apiClient from "../../../services/apiClient";
-import type { Lead, LeadStatus, LeadStatusHistory } from "../../../services/leadService";
+import type { CreateLeadPayload, Lead, LeadConversionPayload, LeadFollowUp, LeadStatus, LeadStatusHistory } from "../types/lead";
 
-type ApiLead = Record<string, unknown>;
+type ApiRecord = Record<string, unknown>;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+function isRecord(value: unknown): value is ApiRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -18,7 +18,7 @@ function findLeadArray(payload: unknown): unknown[] | null {
   return findLeadArray(payload.data);
 }
 
-function readString(record: ApiLead, ...keys: string[]): string {
+function readString(record: ApiRecord, ...keys: string[]): string {
   for (const key of keys) {
     const value = record[key];
     if (typeof value === "string" || typeof value === "number") return String(value);
@@ -30,6 +30,12 @@ function readRelatedName(value: unknown, ...keys: string[]): string {
   if (typeof value === "string" || typeof value === "number") return String(value);
   if (!isRecord(value)) return "—";
   return readString(value, ...keys, "_id", "id") || "—";
+}
+
+function readRelatedId(value: unknown): string {
+  if (typeof value === "string" || typeof value === "number") return String(value);
+  if (!isRecord(value)) return "";
+  return readString(value, "_id", "id", "bookingId", "customerId");
 }
 
 function formatDate(value: unknown): string {
@@ -47,17 +53,45 @@ function formatDate(value: unknown): string {
 
 function readStatus(value: string): LeadStatus {
   const normalized = value.trim().toLowerCase().replace(/[ _]+/g, "-");
-  const statuses: Record<string, LeadStatus> = {
+  const statusMap: Record<string, LeadStatus> = {
     new: "New",
     contacted: "Contacted",
-    confirmed: "Confirmed",
     qualified: "Qualified",
-    "follow-up": "Follow-up",
-    converted: "Converted",
+    confirmed: "Confirmed",
     lost: "Lost",
-    cancelled: "Cancelled",
   };
-  return statuses[normalized] ?? "New";
+  return statusMap[normalized] ?? "New";
+}
+
+function normalizeHistory(value: unknown): LeadStatusHistory[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+    const changedBy = readRelatedName(entry.changedby ?? entry.changedBy, "firstname", "firstName", "name");
+    return [{
+      status: readStatus(readString(entry, "status")),
+      message: readString(entry, "message"),
+      changedBy: changedBy === "—" ? "" : changedBy,
+      date: formatDate(entry.date),
+    }];
+  });
+}
+
+function normalizeFollowUps(value: unknown): LeadFollowUp[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((entry) => {
+    if (!isRecord(entry)) return [];
+    const assignedTo = readRelatedName(entry.assignedto ?? entry.assignedTo, "firstname", "firstName", "name");
+    const status = readString(entry, "status");
+    return [{
+      date: formatDate(entry.date ?? entry.followUpDate ?? entry.scheduledAt),
+      message: readString(entry, "message", "notes", "description"),
+      status: status ? readStatus(status) : undefined,
+      assignedTo: assignedTo === "—" ? "" : assignedTo,
+    }];
+  });
 }
 
 function normalizeLead(value: unknown): Lead | null {
@@ -68,35 +102,31 @@ function normalizeLead(value: unknown): Lead | null {
     [readString(value, "firstname", "firstName"), readString(value, "lastname", "lastName")].filter(Boolean).join(" ");
   if (!id || !name) return null;
 
-  const categoryName = readRelatedName(value.category, "categoryname", "categoryName", "name");
-  const serviceName = readRelatedName(value.services, "servicename", "serviceName", "name") ||
-    readString(value, "serviceInterest", "serviceName", "interestedService", "service") || "—";
-  const rawStatusHistory = Array.isArray(value.statushistory) ? value.statushistory : [];
-  const statusHistory: LeadStatusHistory[] = rawStatusHistory.flatMap((entry) => {
-    if (!isRecord(entry)) return [];
-    const changedBy = readRelatedName(entry.changedby, "firstname", "firstName", "name");
-    return [{
-      status: readStatus(readString(entry, "status")),
-      message: readString(entry, "message"),
-      changedBy: changedBy === "—" ? "" : changedBy,
-      date: formatDate(entry.date),
-    }];
-  });
+  const serviceName = readRelatedName(value.services ?? value.service, "servicename", "serviceName", "name");
+  const statusHistory = normalizeHistory(value.statushistory ?? value.statusHistory);
+  const followUps = normalizeFollowUps(value.followUps ?? value.followups);
 
   return {
     id,
     name,
     email: readString(value, "email"),
     phone: readString(value, "phone", "phoneNumber"),
-    serviceInterest: serviceName,
-    categoryName,
+    categoryName: readRelatedName(value.category, "categoryname", "categoryName", "name"),
+    serviceInterest: serviceName === "—"
+      ? readString(value, "serviceInterest", "serviceName", "interestedService") || "—"
+      : serviceName,
     booking: readRelatedName(value.booking, "bookingNumber", "bookingId", "name"),
+    bookingId: readRelatedId(value.booking),
     customer: readRelatedName(value.customer, "firstname", "firstName", "name", "customerName"),
+    customerId: readRelatedId(value.customer),
     statusHistory,
+    followUps,
+    lostReason: readString(value, "lostReason", "lost_reason"),
+    updatedAt: formatDate(value.updatedAt ?? value.updated_at),
     source: readString(value, "source", "leadSource") || "—",
     status: readStatus(readString(value, "status")),
     createdAt: formatDate(value.createdAt ?? value.created_at),
-    notes: readString(value, "notes", "description") || statusHistory.at(-1)?.message || "",
+    notes: readString(value, "notes", "description"),
   };
 }
 
@@ -109,4 +139,19 @@ export async function getLeads(): Promise<Lead[]> {
   }
 
   return records.map(normalizeLead).filter((lead): lead is Lead => lead !== null);
+}
+
+export async function patchLeadStatus(leadId: string, status: LeadStatus, note: string): Promise<void> {
+  await apiClient.patch(`/leads/${encodeURIComponent(leadId)}/status`, {
+    status: status.toLowerCase(),
+    note: note.trim(),
+  });
+}
+
+export async function postLead(payload: CreateLeadPayload): Promise<void> {
+  await apiClient.post("/leads/create-lead", payload);
+}
+
+export async function convertLeadToBooking(leadId: string, payload: LeadConversionPayload): Promise<void> {
+  await apiClient.post(`/bookings/from-lead/${encodeURIComponent(leadId)}`, payload);
 }

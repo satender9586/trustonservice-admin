@@ -1,59 +1,102 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { customers as initialCustomers, type Customer } from "../../../services/customerService";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { getCustomers } from "../api/customerApi";
+import type { ApiCustomer } from "../types/customer";
+import type { Customer } from "../../../services/customerService";
 
-export type NewCustomer = Pick<Customer, "name" | "email" | "phone" | "address" | "area" | "city" | "postalCode" | "source" | "preferredContact"> & Partial<Pick<Customer, "alternatePhone" | "internalNote">>;
-type CustomerDirectoryValue = { customers: Customer[]; addCustomer: (input: NewCustomer) => Customer };
+type CustomerDirectoryValue = {
+  customers: Customer[];
+  isLoading: boolean;
+  error: string | null;
+  reloadCustomers: () => Promise<void>;
+};
+
 const CustomerDirectory = createContext<CustomerDirectoryValue | null>(null);
-const STORAGE_KEY = "haven.admin.customer-directory.v1";
 
-function readCustomers(): Customer[] {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      const parsed: unknown = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed as Customer[];
-    }
-  } catch {
-    // Fall back to the sample customer records when stored data cannot be read.
-  }
-  return initialCustomers;
+function text(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  return typeof value === "string" || typeof value === "number" ? String(value) : "";
+}
+
+function mapCustomerAddress(value: unknown) {
+  const address = Array.isArray(value) ? value[0] : value;
+  if (typeof address === "string") return { address, area: "—", city: "—", postalCode: "" };
+  if (!address || typeof address !== "object") return { address: "—", area: "—", city: "—", postalCode: "" };
+
+  const record = address as Record<string, unknown>;
+  return {
+    address: text(record, "address") || text(record, "line1") || text(record, "addressLine1") || "—",
+    area: text(record, "area") || "—",
+    city: text(record, "city") || "—",
+    postalCode: text(record, "postalCode") || text(record, "postal_code"),
+  };
+}
+
+function formatJoinedDate(value: string) {
+  if (!value) return "—";
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+function toCustomer(record: ApiCustomer): Customer {
+  const location = mapCustomerAddress(record.address);
+  const name = [record.firstName, record.lastname].filter(Boolean).join(" ") || "Unnamed customer";
+  const bookingCount = record.metrics.bookings;
+
+  return {
+    id: record.id,
+    name,
+    firstName: record.firstName,
+    lastname: record.lastname,
+    customerNumber: record.customerNumber,
+    email: record.email,
+    phone: record.phone,
+    alternatePhone: "—",
+    joinedAt: formatJoinedDate(record.createdAt),
+    status: record.isActive ? "Active" : "Inactive",
+    segment: bookingCount > 0 ? "Regular" : "New customer",
+    source: record.source || "Unknown",
+    preferredContact: "Not specified",
+    ...location,
+    lifetimeValue: record.metrics.totalSpent,
+    completedBookings: 0,
+    bookingCount,
+    cancelledBookings: 0,
+    averageRating: record.metrics.averageRating ?? 0,
+    outstandingBalance: record.metrics.outstanding,
+    internalNote: "",
+    upcomingBookings: [],
+    serviceHistory: [],
+  };
 }
 
 export function CustomerDirectoryProvider({ children }: { children: ReactNode }) {
-  const [customers, setCustomers] = useState<Customer[]>(readCustomers);
-  useEffect(() => {
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const reloadCustomers = useCallback(async () => {
+    setIsLoading(true);
+    setError(null);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(customers));
-    } catch {
-      // Keep the customer directory available for this browser session.
+      const records = await getCustomers();
+      setCustomers(records.map(toCustomer));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not load customers.");
+    } finally {
+      setIsLoading(false);
     }
-  }, [customers]);
+  }, []);
+
+  useEffect(() => {
+    void reloadCustomers();
+  }, [reloadCustomers]);
 
   const value = useMemo<CustomerDirectoryValue>(() => ({
     customers,
-    addCustomer: (input) => {
-      const now = new Date();
-      const customer: Customer = {
-        ...input,
-        id: `CUS-${now.getTime().toString().slice(-6)}`,
-        alternatePhone: input.alternatePhone ?? "—",
-        joinedAt: now.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" }),
-        status: "New",
-        segment: "New customer",
-        preferredContact: input.preferredContact || "Phone call",
-        lifetimeValue: 0,
-        completedBookings: 0,
-        cancelledBookings: 0,
-        averageRating: 0,
-        outstandingBalance: 0,
-        internalNote: input.internalNote ?? "",
-        upcomingBookings: [],
-        serviceHistory: [],
-      };
-      setCustomers((current) => [customer, ...current]);
-      return customer;
-    },
-  }), [customers]);
+    isLoading,
+    error,
+    reloadCustomers,
+  }), [customers, isLoading, error, reloadCustomers]);
 
   return <CustomerDirectory.Provider value={value}>{children}</CustomerDirectory.Provider>;
 }

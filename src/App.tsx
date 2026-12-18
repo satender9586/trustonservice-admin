@@ -25,6 +25,7 @@ import LoginPage from "./features/auth/pages/LoginPage";
 import { AuthProvider } from "./features/auth/context/AuthContext";
 import { ProtectedRoute } from "./features/auth/components/ProtectedRoute";
 import LeadsPage from "./features/leads/pages/LeadsPage";
+import LeadDetailsPage from "./features/leads/pages/LeadDetailsPage";
 import { LeadProvider } from "./features/leads/context/LeadContext";
 
 function App() {
@@ -44,6 +45,7 @@ function App() {
                   <Route path="/dashboard" element={<ProtectedRoute><AppLayout><DashboardPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/customers" element={<ProtectedRoute><AppLayout><CustomersPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/leads" element={<ProtectedRoute><AppLayout><LeadsPage /></AppLayout></ProtectedRoute>} />
+                  <Route path="/leads/:leadId" element={<ProtectedRoute><AppLayout><LeadDetailsPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/customers/:customerId" element={<ProtectedRoute><AppLayout><CustomerDetailsPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/services" element={<ProtectedRoute><AppLayout><ServicesPage /></AppLayout></ProtectedRoute>} />
                   <Route path="/services/:serviceId" element={<ProtectedRoute><AppLayout><ServiceDetailsPage /></AppLayout></ProtectedRoute>} />

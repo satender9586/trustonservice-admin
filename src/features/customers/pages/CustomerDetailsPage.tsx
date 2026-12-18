@@ -23,11 +23,13 @@ function HistoryList({ visits }: { visits: { id: string; service: string; comple
 export default function CustomerDetailsPage() {
   const { customerId } = useParams();
   const { complaints } = useServiceOperations();
-  const { customers } = useCustomerDirectory();
+  const { customers, isLoading: isLoadingCustomers, error: customerError, reloadCustomers } = useCustomerDirectory();
   const { bookings } = useBookings();
   const { employees } = useEmployees();
   const customer = customers.find((item) => item.id === customerId);
   const [activeTab, setActiveTab] = useState<CustomerTab>("Overview");
+  if (isLoadingCustomers && !customer) return <Panel className="p-8 text-center text-sm text-muted">Loading customer profile…</Panel>;
+  if (customerError && !customer) return <Panel className="p-8 text-center"><p role="alert" className="text-sm text-[#9b4038]">{customerError}</p><Button className="mt-4" onClick={() => void reloadCustomers()}>Retry</Button></Panel>;
   if (!customer) return <Navigate to="/customers" replace/>;
   const customerComplaints = complaints.filter((complaint) => complaint.customerId === customer.id);
   const recordBookings = bookings.filter((booking) => booking.customerId === customer.id).map((booking): CustomerBooking => {
@@ -40,6 +42,7 @@ export default function CustomerDetailsPage() {
     return { id: booking.id, service: booking.serviceName, completedAt: booking.scheduledAt, team: assigned ? `${assigned.team} · ${assigned.name}` : "Team not recorded", amount: booking.total, rating: 0, notes: booking.customerNotes || "Completed service booking." };
   });
   const allServiceVisits = [...recordedServiceVisits, ...customer.serviceHistory.filter((visit) => !recordedServiceVisits.some((record) => record.id === visit.id))];
+  const completedBookingCount = bookings.filter((booking) => booking.customerId === customer.id && booking.status === "Completed").length;
   const tabs: CustomerTab[] = ["Overview", "Bookings", "Service history", "Complaints"];
   const initials = customer.name.split(" ").map((part) => part[0]).slice(0, 2).join("");
 
@@ -55,13 +58,13 @@ export default function CustomerDetailsPage() {
 
     <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <MetricCard label="Lifetime value" value={formatCurrency(customer.lifetimeValue)} change="Total paid to date" tone="green" icon="wallet"/>
-      <MetricCard label="Completed bookings" value={String(customer.completedBookings)} change={`${customer.cancelledBookings} cancelled`} tone="blue" icon="check"/>
+      <MetricCard label="Completed bookings" value={String(completedBookingCount)} change={`${customer.cancelledBookings} cancelled`} tone="blue" icon="check"/>
       <MetricCard label="Average rating" value={`${customer.averageRating.toFixed(1)} / 5`} change="From completed services" tone="amber" icon="star"/>
       <MetricCard label="Outstanding balance" value={formatCurrency(customer.outstandingBalance)} change={customer.outstandingBalance ? "Payment due" : "Account settled"} tone={customer.outstandingBalance ? "red" : "green"} icon="wallet"/>
     </div>
 
     <Panel className="overflow-hidden">
-      <div className="flex gap-6 overflow-x-auto border-b border-border px-5 sm:px-6">{tabs.map((tab) => <button key={tab} onClick={() => setActiveTab(tab)} className={`relative shrink-0 py-4 text-xs font-semibold transition ${activeTab === tab ? "text-brand after:absolute after:inset-x-0 after:bottom-[-1px] after:h-0.5 after:bg-brand" : "text-muted hover:text-ink"}`}>{tab}{tab === "Bookings" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customer.upcomingBookings.length}</span>}{tab === "Service history" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customer.serviceHistory.length}</span>}{tab === "Complaints" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customerComplaints.length}</span>}</button>)}</div>
+      <div className="flex gap-6 overflow-x-auto border-b border-border px-5 sm:px-6">{tabs.map((tab) => <button key={tab} onClick={() => setActiveTab(tab)} className={`relative shrink-0 py-4 text-xs font-semibold transition ${activeTab === tab ? "text-brand after:absolute after:inset-x-0 after:bottom-[-1px] after:h-0.5 after:bg-brand" : "text-muted hover:text-ink"}`}>{tab}{tab === "Bookings" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{allCustomerBookings.length}</span>}{tab === "Service history" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{allServiceVisits.length}</span>}{tab === "Complaints" && <span className="ml-2 rounded-full bg-page px-1.5 py-0.5 text-[10px] text-muted">{customerComplaints.length}</span>}</button>)}</div>
       {activeTab === "Overview" && <div className="grid gap-0 xl:grid-cols-[minmax(0,1.2fr)_minmax(300px,0.8fr)]">
         <div className="border-b border-border p-5 sm:p-6 xl:border-b-0 xl:border-r"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold text-ink">Bookings</h2><p className="mt-1 text-xs text-muted">Scheduled services for this customer</p></div><button onClick={() => setActiveTab("Bookings")} className="text-xs font-semibold text-brand hover:underline">View all</button></div><BookingTable bookings={allCustomerBookings.slice(0, 5)}/></div>
         <div className="p-5 sm:p-6"><div className="mb-4 flex items-center justify-between"><div><h2 className="text-sm font-bold text-ink">Recent service history</h2><p className="mt-1 text-xs text-muted">Latest completed visits</p></div><button onClick={() => setActiveTab("Service history")} className="text-xs font-semibold text-brand hover:underline">View all</button></div><HistoryList visits={allServiceVisits.slice(0, 2)}/></div>
