@@ -53,7 +53,7 @@ function mapCustomer(value: unknown): ApiCustomer | null {
     isActive: value.isActive !== false,
     source: readText(value, "source"),
     createdAt: readText(value, "createdAt"),
-    address: value.address,
+    address: value.address ?? value.addresses ?? value.defaultAddress,
     metrics: {
       bookings: readNumber(metrics, "bookings"),
       totalSpent: readNumber(metrics, "totalSpent"),

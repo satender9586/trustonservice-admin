@@ -1,28 +1,38 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, Icon, MetricCard, PageHeader, Panel } from "../../../shared/components/ui";
+import { useAuth } from "../../auth/hooks/useAuth";
 import { useLeads } from "../context/LeadContext";
-import { LEAD_STATUSES, type CreateLeadPayload, type LeadStatus } from "../types/lead";
+import { LEAD_STATUSES, type CreateLeadPayload, type Lead, type LeadStatus, type UpdateLeadPayload } from "../types/lead";
 import { LeadTable } from "../components/LeadTable";
 import { LeadCreateDialog } from "../components/LeadCreateDialog";
+import { LeadEditDialog } from "../components/LeadEditDialog";
 import { LeadStatusDialog } from "../components/LeadStatusDialog";
+import { LeadDeleteDialog } from "../components/LeadDeleteDialog";
 
 const statuses: ("All statuses" | LeadStatus)[] = ["All statuses", ...LEAD_STATUSES];
 const inputClass = "h-10 w-full rounded-lg border border-border bg-white px-3 text-sm text-ink outline-none placeholder:text-[#a0aaa4] focus:border-brand focus:ring-2 focus:ring-brand/10";
 
 export default function LeadsPage() {
-  const { leads, isLoading, error, reloadLeads, createLead, updateLeadStatus } = useLeads();
+  const { leads, isLoading, error, reloadLeads, createLead, editLead, updateLeadStatus, deleteLead } = useLeads();
+  const { user } = useAuth();
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<(typeof statuses)[number]>("All statuses");
   const [showCreate, setShowCreate] = useState(false);
   const [isCreatingLead, setIsCreatingLead] = useState(false);
   const [createError, setCreateError] = useState("");
+  const [editingLead, setEditingLead] = useState<Lead | null>(null);
+  const [isSavingLead, setIsSavingLead] = useState(false);
+  const [editError, setEditError] = useState("");
   const [pendingStatusChange, setPendingStatusChange] = useState<{ leadId: string; status: LeadStatus } | null>(null);
   const [updatingLeadId, setUpdatingLeadId] = useState<string | null>(null);
+  const [deletingLead, setDeletingLead] = useState<Lead | null>(null);
+  const [isDeletingLead, setIsDeletingLead] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const visibleLeads = useMemo(() => leads.filter((lead) => {
-    const matchesQuery = [lead.id, lead.name, lead.email, lead.phone, lead.categoryName ?? "", lead.serviceInterest, lead.booking ?? "", lead.customer ?? ""]
+    const matchesQuery = [lead.id, lead.name, lead.email, lead.phone, lead.categoryName ?? "", lead.serviceInterest, lead.booking ?? ""]
       .some((value) => value.toLowerCase().includes(query.toLowerCase()));
     return matchesQuery && (statusFilter === "All statuses" || lead.status === statusFilter);
   }), [leads, query, statusFilter]);
@@ -31,6 +41,7 @@ export default function LeadsPage() {
   const newCount = leads.filter((lead) => lead.status === "New").length;
   const contactedCount = leads.filter((lead) => lead.status === "Contacted").length;
   const confirmedCount = leads.filter((lead) => lead.status === "Confirmed").length;
+  const canEditLeads = ["admin", "manager"].includes(user?.role?.toLowerCase() ?? "");
 
   const closeCreateDialog = () => {
     if (isCreatingLead) return;
@@ -52,12 +63,48 @@ export default function LeadsPage() {
   };
 
   const submitStatusChange = async (leadId: string, status: LeadStatus, message: string) => {
+    const lead = leads.find((item) => item.id === leadId);
+    if (!lead) return;
     setUpdatingLeadId(leadId);
     try {
       await updateLeadStatus(leadId, status, message);
     } finally {
       setUpdatingLeadId(null);
     }
+  };
+
+  const submitLeadDelete = async (leadId: string) => {
+    const lead = leads.find((item) => item.id === leadId);
+    if (!canEditLeads || !lead || lead.bookingId) return;
+    setIsDeletingLead(true);
+    setDeleteError("");
+    try {
+      await deleteLead(leadId);
+      setDeletingLead(null);
+    } catch (cause) {
+      setDeleteError(cause instanceof Error ? cause.message : "Could not delete this lead.");
+    } finally {
+      setIsDeletingLead(false);
+    }
+  };
+
+  const submitLeadEdit = async (leadId: string, payload: UpdateLeadPayload) => {
+    setIsSavingLead(true);
+    setEditError("");
+    try {
+      await editLead(leadId, payload);
+      setEditingLead(null);
+    } catch (cause) {
+      setEditError(cause instanceof Error ? cause.message : "Could not save lead changes.");
+    } finally {
+      setIsSavingLead(false);
+    }
+  };
+
+  const closeEditDialog = () => {
+    if (isSavingLead) return;
+    setEditingLead(null);
+    setEditError("");
   };
 
   return <>
@@ -83,7 +130,10 @@ export default function LeadsPage() {
         leads={visibleLeads}
         totalLeadCount={leads.length}
         updatingLeadId={updatingLeadId}
+        canEditLeads={canEditLeads}
         onOpenLead={(leadId) => navigate(`/leads/${leadId}`)}
+        onEditLead={(lead) => { setEditError(""); setEditingLead(lead); }}
+        onDeleteLead={(lead) => { setDeleteError(""); setDeletingLead(lead); }}
         onStatusSelect={(lead, status) => {
           if (lead.status !== status) setPendingStatusChange({ leadId: lead.id, status });
         }}
@@ -101,5 +151,7 @@ export default function LeadsPage() {
     />
 
     <LeadCreateDialog open={showCreate} isSubmitting={isCreatingLead} error={createError} onClose={closeCreateDialog} onSubmit={submitNewLead}/>
+    <LeadEditDialog open={editingLead !== null} lead={editingLead} isSubmitting={isSavingLead} error={editError} onClose={closeEditDialog} onSubmit={submitLeadEdit}/>
+    <LeadDeleteDialog open={deletingLead !== null} lead={deletingLead} isSubmitting={isDeletingLead} error={deleteError} onClose={() => { setDeletingLead(null); setDeleteError(""); }} onConfirm={submitLeadDelete}/>
   </>;
 }

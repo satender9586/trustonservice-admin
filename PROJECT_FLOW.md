@@ -1,14 +1,14 @@
 # Project Flow — TrustOnServices
 
-Last reviewed: 16 December 2026
+Last reviewed: 19 December 2026
 
 This document tracks the implemented application flow, current data boundaries, and the next development steps. Update the status sections as features are completed.
 
 ## Project status
 
-The current checkout is a React, TypeScript, Vite, and Tailwind admin frontend. Core customer, service, employee, booking, and complaint screens are implemented as a browser-based prototype. The API server and database are not part of this checkout yet.
+The current checkout is a React, TypeScript, Vite, and Tailwind admin frontend. The API server is maintained in the adjacent `trustonservice-api` project; API route and payload documentation lives in that project's `README.md`.
 
-The backend files shown in some IDE tabs (`app.js`, `src/models/*.model.js`, and `src/controllers/*`) are not currently present on disk in this repository. Treat model, controller, database, and API endpoint work as pending until those files are saved here.
+Backend models, controllers, routes, and database logic belong to the adjacent API project, not this frontend repository.
 
 ## Application entry and navigation
 
@@ -43,6 +43,8 @@ Staff can create a booking from a customer call in **Workspace → Bookings → 
 7. Record the completion summary, materials used, and customer handover. Completing the service moves the booking to **Completed**.
 8. If an issue is reported after completion, staff can reopen the booking with a reason and log a complaint linked to that booking.
 
+Confirmed leads can also be converted to pending bookings from the lead detail page. Conversion creates the customer and linked booking using the lead's contact and service data. Staff may add the schedule and service address afterward from booking details; employee assignment stays blocked until both are present. Direct-call booking creation uses the protected `POST /api/v1/bookings` endpoint. Both flows rely on the shared API client's cookie credentials.
+
 ```mermaid
 flowchart LR
   A[Customer call] --> B{Existing customer?}
@@ -50,13 +52,16 @@ flowchart LR
   B -- No --> D[Create customer profile]
   C --> E[Choose active service]
   D --> E
-  E --> F[Schedule and assign]
-  F --> G[Confirmed / Assigned]
+  E --> F[Schedule and address]
+  F --> G[Confirm and assign]
   G --> H[In progress]
   H --> I[Record completion]
   I --> J[Completed]
   J -->|Issue after service| K[Reopen with reason]
   K --> L[Follow-up work or linked complaint]
+  M[Confirmed lead] --> N[Convert to pending booking]
+  N --> O[Add schedule and address]
+  O --> G
 ```
 
 ## Customer and complaint flow
@@ -84,7 +89,7 @@ flowchart LR
   E[Future API controllers] -. pending .-> F[Database]
 ```
 
-Customer, booking, service, employee, and operations data are held in React contexts and saved to browser `localStorage`. Leads are loaded from `GET /leads`, and status changes with a required note are sent to `PATCH /leads/:leadId/status`. Lead creation remains in page state until a create endpoint is connected. Browser storage keeps prototype data after a reload but does not provide shared data between staff or devices. Seed data is defined under `src/services`.
+Customer, booking, service, employee, and operations screens use feature contexts and API requests where connected; remaining prototype data may still use browser `localStorage`. Leads use the API for listing and status updates. Confirmed lead conversion calls `POST /api/v1/bookings/from-lead/:leadId`; manual booking creation calls `POST /api/v1/bookings`. The shared Axios client sends cookie credentials and derives its local default API host from the current browser hostname, so `localhost` and `127.0.0.1` use matching cookie hosts. Set `VITE_API_BASE_URL` when the API is not available on the frontend hostname at port `3000`.
 
 Authentication UI and routing call `/auth/login` and `/auth/me`. The frontend sends cookies with API requests and checks the existing login when the app starts. The backend must issue a valid cookie from login and authorize protected API requests.
 
@@ -115,10 +120,8 @@ At the time of this review, `npm run lint` and `npm run build` both pass.
 
 ## Next steps
 
-- [ ] Save the backend entry point, schemas, and controllers into this repository.
-- [ ] Choose and configure the database, environment variables, and server start command.
-- [ ] Define API contracts for authentication, customers, services, bookings, employees, and complaints.
-- [ ] Implement `/auth/login` and `/auth/me` with cookie credentials and protected API authorization.
+- [ ] Keep API README payload examples in sync with the adjacent API implementation.
+- [ ] Verify cross-origin cookie configuration when deploying the frontend and API on separate hosts.
 - [ ] Replace browser-only persistence with API requests and handle loading, empty, validation, and error states.
 - [ ] Replace generic Reviews, Finance, Reports, and Settings tables with their real workflows.
 - [ ] Add automated tests for schema validation, booking lifecycle, reopening, and complaint linkage.

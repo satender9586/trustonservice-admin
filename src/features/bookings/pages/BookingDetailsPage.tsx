@@ -1,6 +1,6 @@
-import type { FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
-import { Avatar, Icon, Panel, StatusBadge } from "../../../shared/components/ui";
+import { Avatar, Button, Icon, Panel, StatusBadge } from "../../../shared/components/ui";
 import { formatCurrency, formatDuration } from "../../../shared/utils/formatters";
 import { useBookings } from "../context/BookingContext";
 import { useEmployees } from "../../employees/context/EmployeeContext";
@@ -9,7 +9,7 @@ import type { BookingPriority, BookingStatus, PaymentStatus } from "../types/boo
 
 const nextStatusOptions: Record<BookingStatus, BookingStatus[]> = {
   Requested: ["Confirmed", "Assigned", "Cancelled"],
-  Pending: ["Confirmed", "Assigned", "Cancelled"],
+  Pending: ["Cancelled"],
   Confirmed: ["Assigned", "Rescheduled", "Cancelled"],
   Assigned: ["In progress", "Rescheduled", "Cancelled"],
   "In progress": [],
@@ -24,9 +24,11 @@ const initials = (name: string) => name.split(" ").map((part) => part[0]).slice(
 
 export default function BookingDetailsPage() {
   const { bookingId } = useParams();
-  const { bookings, updateBooking, isLoading, error, reloadBookings } = useBookings();
+  const { bookings, updateBooking, confirmBooking, isLoading, error, reloadBookings } = useBookings();
   const { employees } = useEmployees();
   const { complaints } = useServiceOperations();
+  const [isConfirming, setIsConfirming] = useState(false);
+  const [confirmError, setConfirmError] = useState("");
   const booking = bookings.find((item) => item.id === bookingId);
   if (isLoading && !booking) return <Panel className="p-8 text-center text-sm text-muted">Loading booking details…</Panel>;
   if (error && !booking) return <Panel className="p-8 text-center"><p role="alert" className="text-sm text-[#9b4038]">{error}</p><button type="button" onClick={() => void reloadBookings()} className="mt-4 rounded-lg bg-brand px-4 py-2 text-xs font-semibold text-white hover:bg-brand-dark">Retry</button></Panel>;
@@ -34,7 +36,7 @@ export default function BookingDetailsPage() {
   const assignee = employees.find((employee) => employee.id === booking.assignedEmployeeId);
   const relatedComplaints = complaints.filter((complaint) => complaint.bookingId === booking.id);
   const assignableEmployees = employees.filter((employee) => employee.status === "Active" || employee.id === booking.assignedEmployeeId);
-  const canAssign = !["Completed", "Cancelled"].includes(booking.status);
+  const canAssign = booking.status !== "Pending" && !["Completed", "Cancelled"].includes(booking.status);
 
   const onAssigneeChange = (employeeId: string) => {
     const nextAssignee = assignableEmployees.find((employee) => employee.id === employeeId);
@@ -54,6 +56,19 @@ export default function BookingDetailsPage() {
 
   const onPriorityChange = (priority: BookingPriority) => {
     updateBooking(booking.id, { priority }, "Aarav Mehta", `Priority changed to ${priority.toLowerCase()}`, `Booking priority changed from ${booking.priority} to ${priority}.`);
+  };
+
+  const onConfirmBooking = async () => {
+    if (booking.status !== "Pending" || booking.assignedEmployeeId || isConfirming) return;
+    setIsConfirming(true);
+    setConfirmError("");
+    try {
+      await confirmBooking(booking.id);
+    } catch (cause) {
+      setConfirmError(cause instanceof Error ? cause.message : "Could not confirm this booking.");
+    } finally {
+      setIsConfirming(false);
+    }
   };
 
   const onCompleteService = (event: FormEvent<HTMLFormElement>) => {
@@ -80,7 +95,7 @@ export default function BookingDetailsPage() {
 
   return <>
     <div className="mb-5"><Link to="/bookings" className="inline-flex items-center gap-2 text-xs font-semibold text-muted hover:text-brand"><Icon name="chevron" size={15} className="rotate-180"/>Booking queue</Link></div>
-    <Panel className="mb-5 p-5 sm:p-6"><div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-start"><div><div className="mb-2 flex flex-wrap items-center gap-2"><span className="font-heading text-sm font-bold text-brand">{booking.reference || booking.id}</span><StatusBadge value={booking.status}/><StatusBadge value={booking.priority}/></div><h1 className="font-heading text-xl font-bold tracking-[-0.04em] text-ink sm:text-2xl">{booking.serviceName}</h1><p className="mt-1.5 text-sm text-muted">{booking.category} <span className="mx-1.5">·</span>Requested {booking.requestedAt}</p></div><div className="flex flex-wrap gap-2"><Link to={`/customers/${booking.customerId}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-semibold text-ink hover:bg-page"><Icon name="users" size={15}/>Customer profile</Link>{booking.serviceId && <Link to={`/services/${booking.serviceId}`} className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-dark"><Icon name="wrench" size={15}/>Service details</Link>}<Link to={`/complaints?bookingId=${booking.id}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-semibold text-ink hover:bg-page"><Icon name="message" size={15}/>Log complaint</Link></div></div><div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4"><div><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Appointment</span><span className="mt-1 block text-xs font-semibold text-ink">{booking.scheduledAt}</span></div><div><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Service duration</span><span className="mt-1 block text-xs font-semibold text-ink">{formatDuration(booking.durationMinutes)}</span></div><div><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Assigned employee</span>{assignee ? <Link to={`/employees/${assignee.id}`} className="mt-1 block text-xs font-semibold text-brand hover:underline">{assignee.name} · {assignee.team}</Link> : <span className="mt-1 block text-xs font-semibold text-[#ab6a12]">Not assigned</span>}</div><div><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Total amount</span><span className="mt-1 block text-xs font-semibold text-ink">{formatCurrency(booking.total)}</span></div></div></Panel>
+    <Panel className="mb-5 p-5 sm:p-6"><div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-start"><div><div className="mb-2 flex flex-wrap items-center gap-2"><span className="font-heading text-sm font-bold text-brand">{booking.reference || booking.id}</span><StatusBadge value={booking.status}/><StatusBadge value={booking.priority}/></div><h1 className="font-heading text-xl font-bold tracking-[-0.04em] text-ink sm:text-2xl">{booking.serviceName}</h1><p className="mt-1.5 text-sm text-muted">{booking.category} <span className="mx-1.5">·</span>Requested {booking.requestedAt}</p></div><div className="flex flex-wrap gap-2">{booking.status === "Pending" && !booking.assignedEmployeeId && <Button onClick={() => void onConfirmBooking()} disabled={isConfirming}>{isConfirming ? "Confirming…" : "Confirm booking"}</Button>}<Link to={`/customers/${booking.customerId}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-semibold text-ink hover:bg-page"><Icon name="users" size={15}/>Customer profile</Link>{booking.serviceId && <Link to={`/services/${booking.serviceId}`} className="inline-flex h-9 items-center gap-2 rounded-lg bg-brand px-3 text-xs font-semibold text-white hover:bg-brand-dark"><Icon name="wrench" size={15}/>Service details</Link>}<Link to={`/complaints?bookingId=${booking.id}`} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-white px-3 text-xs font-semibold text-ink hover:bg-page"><Icon name="message" size={15}/>Log complaint</Link></div></div>{confirmError && <p role="alert" className="mt-4 rounded-lg bg-[#fff0ee] px-3 py-2 text-xs font-medium text-[#bf564b]">{confirmError}</p>}<div className="mt-5 grid gap-4 border-t border-border pt-4 sm:grid-cols-2 lg:grid-cols-4"><div><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Appointment</span><span className="mt-1 block text-xs font-semibold text-ink">{booking.scheduledAt}</span></div><div><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Service duration</span><span className="mt-1 block text-xs font-semibold text-ink">{formatDuration(booking.durationMinutes)}</span></div><div><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Assigned employee</span>{assignee ? <Link to={`/employees/${assignee.id}`} className="mt-1 block text-xs font-semibold text-brand hover:underline">{assignee.name} · {assignee.team}</Link> : <span className="mt-1 block text-xs font-semibold text-[#ab6a12]">Not assigned</span>}</div><div><span className="block text-[10px] font-semibold uppercase tracking-wide text-muted">Total amount</span><span className="mt-1 block text-xs font-semibold text-ink">{formatCurrency(booking.total)}</span></div></div></Panel>
 
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,0.8fr)]">
       <div className="space-y-5">

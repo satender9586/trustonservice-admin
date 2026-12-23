@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { getBookings } from "../api/bookingApi";
+import { confirmBooking as confirmBookingRequest, getBookings } from "../api/bookingApi";
 import type { Booking } from "../types/booking";
 
 type BookingContextValue = {
@@ -7,6 +7,7 @@ type BookingContextValue = {
   isLoading: boolean;
   error: string | null;
   reloadBookings: () => Promise<void>;
+  confirmBooking: (id: string) => Promise<void>;
   addBooking: (booking: Omit<Booking, "id" | "events">) => Booking;
   updateBooking: (id: string, changes: Partial<Booking>, actor: string, title: string, detail: string) => void;
 };
@@ -39,6 +40,17 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     isLoading,
     error,
     reloadBookings,
+    confirmBooking: async (id) => {
+      await confirmBookingRequest(id);
+      try {
+        setBookings(await getBookings());
+      } catch {
+        const timestamp = new Date().toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+        setBookings((current) => current.map((booking) => booking.id === id
+          ? { ...booking, status: "Confirmed", events: [{ id: `event-${Date.now()}`, date: timestamp, actor: "System", title: "Booking confirmed", detail: "The pending booking was confirmed." }, ...booking.events] }
+          : booking));
+      }
+    },
     addBooking: (input) => {
       const now = new Date();
       const timestamp = now.toLocaleString("en-IN", { day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });

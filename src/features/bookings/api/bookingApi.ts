@@ -95,6 +95,7 @@ function normalizeBooking(value: unknown): Booking | null {
 
   const customer = value.customer;
   const service = value.service ?? value.services;
+  const address = isRecord(value.address) ? value.address : null;
   const baseAmount = Number(value.baseAmount ?? value.subtotal ?? value.amount ?? 0) || 0;
   const total = Number(value.amount ?? value.total ?? baseAmount) || 0;
   const history = value.statusHistory ?? value.statushistory;
@@ -114,11 +115,15 @@ function normalizeBooking(value: unknown): Booking | null {
     requestedAt: formatDateTime(value.createdAt ?? value.requestedAt),
     scheduledAt: formatDateTime(value.scheduleAt ?? value.scheduledAt),
     durationMinutes: Number(value.durationMinutes ?? 0) || 0,
-    address: readString(value, "address") || "—",
-    area: readString(value, "area") || "—",
-    city: readString(value, "city") || "—",
-    postalCode: readString(value, "postalCode", "postal_code"),
-    accessInstructions: readString(value, "accessInstructions", "access_instructions"),
+    address: address
+      ? [readString(address, "line"), readString(address, "line2")].filter(Boolean).join(", ") || "—"
+      : readString(value, "address") || "—",
+    area: address ? readString(address, "area") || "—" : readString(value, "area") || "—",
+    city: address ? readString(address, "city") || "—" : readString(value, "city") || "—",
+    postalCode: address ? readString(address, "pincode") : readString(value, "postalCode", "postal_code"),
+    accessInstructions: address
+      ? readString(address, "instructions") || readString(value, "accessInstructions", "access_instructions")
+      : readString(value, "accessInstructions", "access_instructions"),
     customerNotes: readString(value, "notes", "customerNotes"),
     internalNotes: readString(value, "internalNotes", "internal_notes"),
     assignedEmployeeId: readNestedString(value.assignedTo ?? value.assignedto, "_id", "id"),
@@ -141,5 +146,9 @@ export async function getBookings(): Promise<Booking[]> {
 }
 
 export async function createBooking(payload: CreateBookingPayload): Promise<void> {
-  await apiClient.post("/booking", payload);
+  await apiClient.post("/bookings", payload);
+}
+
+export async function confirmBooking(bookingId: string): Promise<void> {
+  await apiClient.post(`/bookings/${encodeURIComponent(bookingId)}/confirm`);
 }

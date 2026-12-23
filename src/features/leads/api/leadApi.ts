@@ -1,5 +1,5 @@
 import apiClient from "../../../services/apiClient";
-import type { CreateLeadPayload, Lead, LeadConversionPayload, LeadFollowUp, LeadStatus, LeadStatusHistory } from "../types/lead";
+import type { CreateLeadPayload, Lead, LeadConversionPayload, LeadFollowUp, LeadStatus, LeadStatusHistory, UpdateLeadPayload } from "../types/lead";
 
 type ApiRecord = Record<string, unknown>;
 
@@ -112,13 +112,13 @@ function normalizeLead(value: unknown): Lead | null {
     email: readString(value, "email"),
     phone: readString(value, "phone", "phoneNumber"),
     categoryName: readRelatedName(value.category, "categoryname", "categoryName", "name"),
+    categoryId: readRelatedId(value.category),
+    serviceId: readRelatedId(value.services ?? value.service),
     serviceInterest: serviceName === "—"
       ? readString(value, "serviceInterest", "serviceName", "interestedService") || "—"
       : serviceName,
     booking: readRelatedName(value.booking, "bookingNumber", "bookingId", "name"),
     bookingId: readRelatedId(value.booking),
-    customer: readRelatedName(value.customer, "firstname", "firstName", "name", "customerName"),
-    customerId: readRelatedId(value.customer),
     statusHistory,
     followUps,
     lostReason: readString(value, "lostReason", "lost_reason"),
@@ -150,6 +150,14 @@ export async function patchLeadStatus(leadId: string, status: LeadStatus, note: 
 
 export async function postLead(payload: CreateLeadPayload): Promise<void> {
   await apiClient.post("/leads/create-lead", payload);
+}
+
+export async function patchLead(leadId: string, payload: UpdateLeadPayload): Promise<void> {
+  await apiClient.patch(`/leads/${encodeURIComponent(leadId)}`, payload);
+}
+
+export async function deleteLead(leadId: string): Promise<void> {
+  await apiClient.delete(`/leads/${encodeURIComponent(leadId)}`);
 }
 
 export async function convertLeadToBooking(leadId: string, payload: LeadConversionPayload): Promise<void> {

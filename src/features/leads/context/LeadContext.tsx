@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { convertLeadToBooking as convertLeadRequest, getLeads, patchLeadStatus, postLead } from "../api/leadApi";
-import type { CreateLeadPayload, Lead, LeadConversionPayload, LeadStatus } from "../types/lead";
+import { convertLeadToBooking as convertLeadRequest, deleteLead as deleteLeadRequest, getLeads, patchLead, patchLeadStatus, postLead } from "../api/leadApi";
+import type { CreateLeadPayload, Lead, LeadConversionPayload, LeadStatus, UpdateLeadPayload } from "../types/lead";
 
 type LeadContextValue = {
   leads: Lead[];
@@ -9,7 +9,9 @@ type LeadContextValue = {
   reloadLeads: () => Promise<void>;
   createLead: (payload: CreateLeadPayload) => Promise<void>;
   convertLeadToBooking: (leadId: string, payload: LeadConversionPayload) => Promise<void>;
+  editLead: (leadId: string, payload: UpdateLeadPayload) => Promise<void>;
   updateLeadStatus: (leadId: string, status: LeadStatus, note: string) => Promise<void>;
+  deleteLead: (leadId: string) => Promise<void>;
 };
 
 const LeadContext = createContext<LeadContextValue | null>(null);
@@ -48,6 +50,10 @@ export function LeadProvider({ children }: { children: ReactNode }) {
       await convertLeadRequest(leadId, payload);
       await reloadLeads();
     },
+    editLead: async (leadId, payload) => {
+      await patchLead(leadId, payload);
+      await reloadLeads();
+    },
     updateLeadStatus: async (leadId, status, note) => {
       await patchLeadStatus(leadId, status, note);
       try {
@@ -55,6 +61,15 @@ export function LeadProvider({ children }: { children: ReactNode }) {
       } catch {
         // Keep the successful status change visible if the follow-up refresh fails.
         setLeads((current) => current.map((lead) => lead.id === leadId ? { ...lead, status } : lead));
+      }
+    },
+    deleteLead: async (leadId) => {
+      await deleteLeadRequest(leadId);
+      try {
+        setLeads(await getLeads());
+      } catch {
+        // The delete succeeded; remove the record locally if refreshing fails.
+        setLeads((current) => current.filter((lead) => lead.id !== leadId));
       }
     },
   }), [leads, isLoading, error, reloadLeads]);

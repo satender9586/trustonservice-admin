@@ -33,9 +33,9 @@ export function Icon({ name, size = 20, className = "" }: { name: IconName; size
   return <svg aria-hidden="true" className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{iconContent[name]}</svg>;
 }
 
-export function Button({ children, onClick, variant = "primary", className = "", type = "button" }: { children: ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "ghost"; className?: string; type?: "button" | "submit" }) {
+export function Button({ children, onClick, variant = "primary", className = "", type = "button", disabled = false }: { children: ReactNode; onClick?: () => void; variant?: "primary" | "secondary" | "ghost"; className?: string; type?: "button" | "submit"; disabled?: boolean }) {
   const styles = variant === "primary" ? "bg-brand text-white shadow-sm hover:bg-brand-dark" : variant === "secondary" ? "border border-border bg-white text-ink hover:bg-page" : "text-muted hover:bg-page hover:text-ink";
-  return <button type={type} onClick={onClick} className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 ${styles} ${className}`}>{children}</button>;
+  return <button type={type} onClick={onClick} disabled={disabled} className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg px-3.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand/15 disabled:cursor-not-allowed disabled:opacity-60 ${styles} ${className}`}>{children}</button>;
 }
 
 export function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {

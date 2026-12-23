@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getCustomers } from "../api/customerApi";
 import type { ApiCustomer } from "../types/customer";
-import type { Customer } from "../../../services/customerService";
+import type { Customer, CustomerSavedAddress } from "../../../services/customerService";
 
 type CustomerDirectoryValue = {
   customers: Customer[];
@@ -18,16 +18,38 @@ function text(record: Record<string, unknown>, key: string): string {
 }
 
 function mapCustomerAddress(value: unknown) {
-  const address = Array.isArray(value) ? value[0] : value;
+  const entries = Array.isArray(value) ? value : value && typeof value === "object" ? [value] : [];
+  const savedAddresses: CustomerSavedAddress[] = entries.flatMap((entry) => {
+    if (!entry || typeof entry !== "object") return [];
+    const record = entry as Record<string, unknown>;
+    const rawLabel = text(record, "label").toLowerCase();
+    const label: CustomerSavedAddress["label"] = rawLabel === "office" || rawLabel === "other" ? rawLabel : "home";
+    return [{
+      label,
+      line: text(record, "line") || text(record, "address") || text(record, "line1") || text(record, "addressLine1"),
+      line2: text(record, "line2") || text(record, "addressLine2"),
+      area: text(record, "area"),
+      city: text(record, "city"),
+      state: text(record, "state"),
+      pincode: text(record, "pincode") || text(record, "postalCode") || text(record, "postal_code"),
+      country: text(record, "country") || "India",
+      landmark: text(record, "landmark"),
+      instructions: text(record, "instructions"),
+      isDefault: record.isDefault === true,
+    }];
+  });
+
+  const address = entries.find((entry) => entry && typeof entry === "object" && (entry as Record<string, unknown>).isDefault === true) ?? entries[0] ?? value;
   if (typeof address === "string") return { address, area: "—", city: "—", postalCode: "" };
-  if (!address || typeof address !== "object") return { address: "—", area: "—", city: "—", postalCode: "" };
+  if (!address || typeof address !== "object") return { address: "—", area: "—", city: "—", postalCode: "", savedAddresses };
 
   const record = address as Record<string, unknown>;
   return {
-    address: text(record, "address") || text(record, "line1") || text(record, "addressLine1") || "—",
+    address: text(record, "line") || text(record, "address") || text(record, "line1") || text(record, "addressLine1") || "—",
     area: text(record, "area") || "—",
     city: text(record, "city") || "—",
-    postalCode: text(record, "postalCode") || text(record, "postal_code"),
+    postalCode: text(record, "pincode") || text(record, "postalCode") || text(record, "postal_code"),
+    savedAddresses,
   };
 }
 

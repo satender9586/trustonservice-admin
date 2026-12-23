@@ -22,10 +22,10 @@ export type Lead = {
   phone: string;
   serviceInterest: string;
   categoryName?: string;
+  categoryId?: string;
+  serviceId?: string;
   booking?: string;
   bookingId?: string;
-  customer?: string;
-  customerId?: string;
   statusHistory?: LeadStatusHistory[];
   followUps?: LeadFollowUp[];
   lostReason?: string;
@@ -49,3 +49,5 @@ export type CreateLeadPayload = {
 export type LeadConversionPayload = {
   notes: string;
 };
+
+export type UpdateLeadPayload = Pick<CreateLeadPayload, "firstname" | "lastname" | "email" | "phone" | "category" | "services" | "description">;

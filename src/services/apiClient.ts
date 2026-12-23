@@ -18,8 +18,13 @@ export class ApiError extends Error {
   }
 }
 
+const defaultApiBaseUrl =
+  typeof window !== "undefined"
+    ? `${window.location.protocol}//${window.location.hostname}:3000/api/v1`
+    : "http://localhost:3000/api/v1";
+
 const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000/api/v1",
+  baseURL: import.meta.env.VITE_API_BASE_URL || defaultApiBaseUrl,
   timeout: 15_000,
   withCredentials: true,
   headers: {

@@ -18,6 +18,20 @@ export type CustomerServiceVisit = {
   notes: string;
 };
 
+export type CustomerSavedAddress = {
+  label: "home" | "office" | "other";
+  line: string;
+  line2: string;
+  area: string;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  landmark: string;
+  instructions: string;
+  isDefault: boolean;
+};
+
 export type Customer = {
   id: string;
   name: string;
@@ -36,6 +50,7 @@ export type Customer = {
   city: string;
   area: string;
   postalCode: string;
+  savedAddresses?: CustomerSavedAddress[];
   lifetimeValue: number;
   completedBookings: number;
   bookingCount?: number;

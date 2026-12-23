@@ -9,7 +9,18 @@ export type CreateBookingPayload = {
   category: string;
   service: string;
   scheduleAt: string;
-  address: string;
+  address: {
+    label: "home" | "office" | "other";
+    line: string;
+    line2?: string;
+    area: string;
+    city: string;
+    state: string;
+    pincode: string;
+    country: string;
+    landmark?: string;
+    instructions?: string;
+  };
   amount: number;
   notes: string;
 };
