@@ -1,5 +1,5 @@
 import apiClient from "../../../services/apiClient";
-import type { Booking, BookingEvent, BookingStatus, CreateBookingPayload, PaymentStatus } from "../types/booking";
+import type { Booking, BookingEvent, BookingStatus, CreateBookingPayload, PaymentStatus, UpdateBookingPayload } from "../types/booking";
 
 type ApiRecord = Record<string, unknown>;
 
@@ -96,6 +96,7 @@ function normalizeBooking(value: unknown): Booking | null {
   const customer = value.customer;
   const service = value.service ?? value.services;
   const address = isRecord(value.address) ? value.address : null;
+  const rawAddressLabel = readString(address ?? {}, "label").toLowerCase();
   const baseAmount = Number(value.baseAmount ?? value.subtotal ?? value.amount ?? 0) || 0;
   const total = Number(value.amount ?? value.total ?? baseAmount) || 0;
   const history = value.statusHistory ?? value.statushistory;
@@ -114,10 +115,23 @@ function normalizeBooking(value: unknown): Booking | null {
     priority: "Normal",
     requestedAt: formatDateTime(value.createdAt ?? value.requestedAt),
     scheduledAt: formatDateTime(value.scheduleAt ?? value.scheduledAt),
+    scheduleAtValue: readString(value, "scheduleAt", "scheduledAt"),
     durationMinutes: Number(value.durationMinutes ?? 0) || 0,
     address: address
       ? [readString(address, "line"), readString(address, "line2")].filter(Boolean).join(", ") || "—"
       : readString(value, "address") || "—",
+    addressDetails: address ? {
+      label: rawAddressLabel === "office" || rawAddressLabel === "other" ? rawAddressLabel : "home",
+      line: readString(address, "line"),
+      line2: readString(address, "line2"),
+      area: readString(address, "area"),
+      city: readString(address, "city"),
+      state: readString(address, "state"),
+      pincode: readString(address, "pincode", "postalCode", "postal_code"),
+      country: readString(address, "country"),
+      landmark: readString(address, "landmark"),
+      instructions: readString(address, "instructions"),
+    } : undefined,
     area: address ? readString(address, "area") || "—" : readString(value, "area") || "—",
     city: address ? readString(address, "city") || "—" : readString(value, "city") || "—",
     postalCode: address ? readString(address, "pincode") : readString(value, "postalCode", "postal_code"),
@@ -147,6 +161,10 @@ export async function getBookings(): Promise<Booking[]> {
 
 export async function createBooking(payload: CreateBookingPayload): Promise<void> {
   await apiClient.post("/bookings", payload);
+}
+
+export async function patchBooking(bookingId: string, payload: UpdateBookingPayload): Promise<void> {
+  await apiClient.patch(`/bookings/${encodeURIComponent(bookingId)}`, payload);
 }
 
 export async function confirmBooking(bookingId: string): Promise<void> {

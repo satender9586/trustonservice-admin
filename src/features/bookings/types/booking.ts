@@ -4,23 +4,31 @@ export type BookingPriority = "Normal" | "High" | "Urgent";
 
 export type BookingEvent = { id: string; date: string; actor: string; title: string; detail: string };
 
+export type BookingAddress = {
+  label: "home" | "office" | "other";
+  line: string;
+  line2: string;
+  area: string;
+  city: string;
+  state: string;
+  pincode: string;
+  country: string;
+  landmark: string;
+  instructions: string;
+};
+
+export type UpdateBookingPayload = {
+  scheduleAt?: string;
+  address?: BookingAddress;
+  notes?: string;
+};
+
 export type CreateBookingPayload = {
   customer: { firstName: string; lastname: string; email: string; phone: string };
   category: string;
   service: string;
   scheduleAt: string;
-  address: {
-    label: "home" | "office" | "other";
-    line: string;
-    line2?: string;
-    area: string;
-    city: string;
-    state: string;
-    pincode: string;
-    country: string;
-    landmark?: string;
-    instructions?: string;
-  };
+  address: BookingAddress;
   amount: number;
   notes: string;
 };
@@ -39,8 +47,10 @@ export type Booking = {
   priority: BookingPriority;
   requestedAt: string;
   scheduledAt: string;
+  scheduleAtValue?: string;
   durationMinutes: number;
   address: string;
+  addressDetails?: Partial<BookingAddress>;
   area: string;
   city: string;
   postalCode?: string;
